@@ -86,13 +86,23 @@ Stop the development server with **Ctrl+C**. If port 8000 is already in use, cha
 ```text
 backend/
 ├── README.md
-├── requirements.txt
-└── app/
-    ├── __init__.py
-    └── main.py
+├── .env.example            # copy to backend/.env (never commit .env)
+├── requirements.txt        # app dependencies
+├── requirements-dev.txt    # test dependencies
+├── app/
+│   ├── main.py             # creates the FastAPI app and includes routers
+│   ├── core/config.py      # settings loaded from environment / backend/.env
+│   ├── schemas/product.py  # Pydantic models: ProductCreate, Product, ProductPatch
+│   ├── data/product_store.py      # temporary in-memory product list
+│   ├── services/product_service.py # business rules (404, 409, create, update...)
+│   └── routers/
+│       ├── system.py       # GET /health, GET /about
+│       └── products.py     # /products CRUD endpoints
+└── tests/
+    └── test_main.py
 ```
 
-`app/main.py` creates the FastAPI `app` and defines `GET /health`.
+Each layer has one job: **routers** handle HTTP, **services** hold business rules, **schemas** validate data, **data** stores records (PostgreSQL will replace this layer next), and **core** holds configuration.
 
 ## Troubleshooting
 
@@ -103,7 +113,7 @@ backend/
 - **PowerShell activation restricted:** direct execution of `.venv/Scripts/python.exe` avoids the activation script.
 - **Dependency installation fails:** check internet/network, read the actual error, and retry only after correcting the cause.
 
-## Future work (not included in Episode 014)
+## Future work
 
 PostgreSQL, SQLAlchemy models, Alembic migrations, authentication and authorization, product/cart/order APIs, payments, integration testing, AI features, and production configuration.
 
@@ -136,3 +146,43 @@ Return to the [project overview](../README.md).
 - /docs: interactive OpenAPI (Swagger UI)
 
 The product list is in-memory demo data, not PostgreSQL or production persistence.
+
+## Episode 016 — POST, PUT, PATCH & DELETE
+
+- POST /products: create a product (201), duplicate SKU returns 409
+- PUT /products/{product_id}: replace all editable fields
+- PATCH /products/{product_id}: partial update (empty body or null value returns 422)
+- DELETE /products/{product_id}: remove a product (204 No Content)
+
+## Episode 017 — Project structure, configuration & .gitignore fix
+
+### Configure environment (first time only, from repository root)
+
+```powershell
+Copy-Item .\backend\.env.example .\backend\.env
+```
+
+Edit `backend/.env` if needed. The real `.env` file is ignored by Git.
+
+### Install / update dependencies
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt -r .\backend\requirements-dev.txt
+```
+
+`pydantic-settings` is new in this episode.
+
+### Run and test (unchanged commands)
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --reload --host 127.0.0.1 --port 8000
+.\backend\.venv\Scripts\python.exe -m pytest -q backend/tests
+```
+
+All endpoints behave exactly as in Episode 016. `GET /about` now also returns `environment`.
+
+### Git: never commit cache files
+
+Python creates `__pycache__/` folders and `.pyc` files automatically. `.gitignore` excludes them; files that were already committed must be removed from Git tracking once with `git rm -r --cached` (the files stay on your disk).
+
+Return to the [project overview](../README.md).

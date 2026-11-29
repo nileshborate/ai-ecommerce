@@ -2,7 +2,7 @@
 
 ShopSphere is the educational, full-stack e-commerce project developed step by step in the **Nilesh Technology — AI Ecommerce: Zero to Production** series. We will implement a customer storefront, administration workflows, a Python API, PostgreSQL storage, payment integration, and AI-powered shopping features over successive episodes.
 
-> **Current progress (Episode 014):** The repository and design documents were introduced in Episode 013. Episode 014 creates the initial FastAPI application and a process-level `/health` endpoint. The React frontend, PostgreSQL integration, authentication, payments, AI, and deployment are **not yet implemented**.
+> **Current progress (Episode 017):** The FastAPI backend has product CRUD APIs (Episode 016) organised into routers, services, schemas and configuration (Episode 017), with 22 automated tests. Products are still in memory. The React frontend, PostgreSQL integration, authentication, payments, AI, and deployment are **not yet implemented**.
 
 ## Technologies (planned)
 
@@ -23,9 +23,10 @@ ai-ecommerce/
 ├── backend/
 │   ├── README.md          # Backend installation and run guide
 │   ├── requirements.txt
-│   └── app/
-│       ├── __init__.py
-│       └── main.py
+│   ├── requirements-dev.txt
+│   ├── .env.example
+│   ├── app/               # main.py, core/, schemas/, data/, services/, routers/
+│   └── tests/
 ├── frontend/
 │   └── README.md          # Frontend setup guide (not installed yet)
 ├── docs/                  # BRD, SRS, HLD, LLD, ERD and course notes

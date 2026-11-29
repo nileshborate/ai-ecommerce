@@ -1,7 +1,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.main import app, INITIAL_PRODUCTS, PRODUCTS
+from backend.app.main import app
+from backend.app.data.product_store import reset_products
 
 client = TestClient(app)
 
@@ -9,7 +10,7 @@ client = TestClient(app)
 @pytest.fixture(autouse=True)
 def reset_demo_products():
     # Keep each test independent: POST, PUT, PATCH and DELETE mutate memory.
-    PRODUCTS[:] = [product.model_copy(deep=True) for product in INITIAL_PRODUCTS]
+    reset_products()
 
 
 def valid_product():
@@ -31,7 +32,8 @@ def test_health():
 def test_about():
     response = client.get("/about")
     assert response.status_code == 200
-    assert response.json()["api_version"] == "0.3.0"
+    assert response.json()["api_version"] == "0.4.0"
+    assert response.json()["environment"] == "development"
 
 
 def test_list_products():
@@ -132,3 +134,8 @@ def test_delete_returns_204_and_removes_product():
 
 def test_delete_missing_product_returns_404():
     assert client.delete("/products/999").status_code == 404
+
+
+def test_routes_still_registered():
+    paths = client.get("/openapi.json").json()["paths"]
+    assert {"/health", "/about", "/products", "/products/{product_id}"} <= set(paths)
