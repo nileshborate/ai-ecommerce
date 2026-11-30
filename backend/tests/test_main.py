@@ -1,6 +1,6 @@
 import pytest
 from fastapi.testclient import TestClient
-
+from backend.app.db import session
 from backend.app.main import app
 from backend.app.data.product_store import reset_products
 
@@ -32,7 +32,7 @@ def test_health():
 def test_about():
     response = client.get("/about")
     assert response.status_code == 200
-    assert response.json()["api_version"] == "0.4.0"
+    assert response.json()["api_version"] == "0.5.0"
     assert response.json()["environment"] == "development"
 
 
@@ -139,3 +139,22 @@ def test_delete_missing_product_returns_404():
 def test_routes_still_registered():
     paths = client.get("/openapi.json").json()["paths"]
     assert {"/health", "/about", "/products", "/products/{product_id}"} <= set(paths)
+
+
+def test_database_health_ok(monkeypatch):
+    monkeypatch.setattr(session, "get_database_version", lambda: "PostgreSQL 17.0")
+    response = client.get("/health/db")
+    assert response.status_code == 200
+    assert response.json() == {"database": "ok", "version": "PostgreSQL 17.0"}
+
+
+def test_database_health_down(monkeypatch):
+    from sqlalchemy.exc import OperationalError
+
+    def broken():
+        raise OperationalError("SELECT version()", {}, Exception("connection refused"))
+
+    monkeypatch.setattr(session, "get_database_version", broken)
+    response = client.get("/health/db")
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Database is not reachable"

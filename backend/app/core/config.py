@@ -10,9 +10,10 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables or backend/.env."""
 
     app_name: str = "ShopSphere API"
-    app_version: str = "0.4.0"
+    app_version: str = "0.5.0"
     app_description: str = "AI Ecommerce course — backend foundation"
     environment: str = "development"
+    database_url: str = "postgresql+psycopg://shopsphere_user:change-me@localhost:5432/shopsphere"
 
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

@@ -186,3 +186,28 @@ All endpoints behave exactly as in Episode 016. `GET /about` now also returns `e
 Python creates `__pycache__/` folders and `.pyc` files automatically. `.gitignore` excludes them; files that were already committed must be removed from Git tracking once with `git rm -r --cached` (the files stay on your disk).
 
 Return to the [project overview](../README.md).
+
+================================================================
+STEP 10 — README files
+================================================================
+Paste README.md and backend/README.md from EP018_Code_Files.zip.
+Scroll through the new "Episode 018" section.
+
+================================================================
+STEP 11 — Git: commit and push
+================================================================
+git status
+Check: backend/.env is NOT listed (password stays local).
+No **pycache** / .pyc files.
+git add .
+git diff --cached --stat
+git commit -m "18-postgresql-setup-database-connection"
+git push
+
+================================================================
+STEP 12 — GitHub
+================================================================
+github.com/nileshborate/ai-ecommerce → latest commit → show
+backend/app/db/session.py and the /health/db endpoint.
+
+================================================================
