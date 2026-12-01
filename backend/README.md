@@ -92,11 +92,16 @@ backend/
 ├── app/
 │   ├── main.py             # creates the FastAPI app and includes routers
 │   ├── core/config.py      # settings loaded from environment / backend/.env
+│   ├── db/base.py          # DeclarativeBase for all ORM models
+│   ├── db/session.py       # engine, SessionLocal, get_db dependency
+│   ├── db/create_tables.py # one-time table creation (Alembic replaces it)
+│   ├── models/             # ORM models: Category, Product
 │   ├── schemas/product.py  # Pydantic models: ProductCreate, Product, ProductPatch
 │   ├── data/product_store.py      # temporary in-memory product list
 │   ├── services/product_service.py # business rules (404, 409, create, update...)
 │   └── routers/
-│       ├── system.py       # GET /health, GET /about
+│       ├── system.py       # GET /health, GET /health/db, GET /about
+│       ├── categories.py   # GET /categories (reads PostgreSQL)
 │       └── products.py     # /products CRUD endpoints
 └── tests/
     └── test_main.py
@@ -116,8 +121,6 @@ Each layer has one job: **routers** handle HTTP, **services** hold business rule
 ## Future work
 
 PostgreSQL, SQLAlchemy models, Alembic migrations, authentication and authorization, product/cart/order APIs, payments, integration testing, AI features, and production configuration.
-
-Return to the [project overview](../README.md).
 
 ## Episode 015 — FastAPI GET APIs, Parameters & Testing
 
@@ -185,29 +188,88 @@ All endpoints behave exactly as in Episode 016. `GET /about` now also returns `e
 
 Python creates `__pycache__/` folders and `.pyc` files automatically. `.gitignore` excludes them; files that were already committed must be removed from Git tracking once with `git rm -r --cached` (the files stay on your disk).
 
+## Episode 018 — PostgreSQL setup & database connection
+
+1. Install PostgreSQL (with pgAdmin) and keep the `postgres` password safe.
+2. Create the application user and database (pgAdmin Query Tool or SQL Shell):
+
+```sql
+CREATE USER shopsphere_user WITH PASSWORD 'shopsphere_dev_123';
+CREATE DATABASE shopsphere OWNER shopsphere_user;
+```
+
+3. Add the connection string to `backend/.env` (never commit this file):
+
+```text
+DATABASE_URL=postgresql+psycopg://shopsphere_user:shopsphere_dev_123@localhost:5432/shopsphere
+```
+
+Format: `postgresql+psycopg://USER:PASSWORD@HOST:PORT/DATABASE`. If the password contains `@`, `:` or `/`, URL-encode it.
+
+4. Install the new dependencies (`sqlalchemy`, `psycopg[binary]`) and run the API:
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+```
+
+5. Open `GET /health/db`: **200** with the PostgreSQL version when connected, **503** "Database is not reachable" when PostgreSQL is stopped.
+
+Products are still stored in memory; tables and migrations come next.
+
+## Episode 019 — SQLAlchemy ORM models & real tables
+
+Decision: one SKU per product for the MVP (variants later).
+
+| Table      | Key rules                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| categories | id PK, name UNIQUE, slug UNIQUE, created_at                                                                                                |
+| products   | id PK, sku UNIQUE, price NUMERIC(10,2) CHECK > 0, stock CHECK >= 0, category_id FK → categories ON DELETE RESTRICT, created_at, updated_at |
+
+Create the tables once (temporary — replaced by Alembic migrations in Episode 020; `create_tables.py` is removed there):
+
+```powershell
+.\backend\.venv\Scripts\python.exe -m backend.app.db.create_tables
+```
+
+`GET /categories` is the first endpoint that reads real rows from PostgreSQL. Products API still uses the in-memory list until Episode 021.
+
+Tests use an in-memory SQLite database through `app.dependency_overrides`, so they run without PostgreSQL.
+
+## Episode 020 — Alembic database migrations
+
+From now on, **every table change is a migration**. Never create or change tables by hand in pgAdmin, and do not use `create_all` on a real database.
+
+| File                            | Purpose                                                                             |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| `alembic.ini` (repository root) | Alembic settings. No database URL here — it would expose the password.              |
+| `backend/migrations/env.py`     | Reads `DATABASE_URL` from `backend/.env` and uses `Base.metadata` for autogenerate. |
+| `backend/migrations/versions/`  | One Python file per change, committed to Git.                                       |
+
+`Base` now has a naming convention, so every primary key, unique key, foreign key and index gets a predictable name (for example `uq_products_sku`).
+
+### Commands (run from the repository root, venv active)
+
+```powershell
+pip install -r .\backend\requirements.txt          # installs alembic
+alembic revision --autogenerate -m "describe the change"
+alembic upgrade head          # apply all pending migrations
+alembic downgrade -1          # undo the last migration
+alembic current               # revision the database is on
+alembic history               # all migrations, oldest at the bottom
+alembic check                 # models and database are in sync?
+```
+
+Always open and review a generated migration before running `upgrade`. Autogenerate does not detect everything (for example a renamed column looks like drop + add).
+
+### Migrations in this episode
+
+1. `create categories and products` — both tables with all constraints and the `ix_products_category_id` index.
+2. `add brand to products` — `brand VARCHAR(80) NULL`. Nullable, so existing rows stay valid.
+
+### Existing databases from Episode 019
+
+Tables made by `create_all` have no migration history. On a development database with demo data only, drop `products` and `categories` once, then run `alembic upgrade head`. (On a database with real data you would use `alembic stamp head` instead.)
+
+Tests: `test_migrations.py` checks there is a single head and runs upgrade → downgrade on a temporary SQLite file. 31 tests.
+
 Return to the [project overview](../README.md).
-
-================================================================
-STEP 10 — README files
-================================================================
-Paste README.md and backend/README.md from EP018_Code_Files.zip.
-Scroll through the new "Episode 018" section.
-
-================================================================
-STEP 11 — Git: commit and push
-================================================================
-git status
-Check: backend/.env is NOT listed (password stays local).
-No **pycache** / .pyc files.
-git add .
-git diff --cached --stat
-git commit -m "18-postgresql-setup-database-connection"
-git push
-
-================================================================
-STEP 12 — GitHub
-================================================================
-github.com/nileshborate/ai-ecommerce → latest commit → show
-backend/app/db/session.py and the /health/db endpoint.
-
-================================================================

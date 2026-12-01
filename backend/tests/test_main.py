@@ -31,7 +31,7 @@ def test_health():
 def test_about():
     response = client.get("/about")
     assert response.status_code == 200
-    assert response.json()["api_version"] == "0.6.0"
+    assert response.json()["api_version"] == "0.7.0"
     assert response.json()["environment"] == "development"
 
 

@@ -2,3 +2,4 @@ fastapi[standard]
 pydantic-settings
 sqlalchemy>=2.0
 psycopg[binary]
+alembic>=1.13

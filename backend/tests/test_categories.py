@@ -2,7 +2,7 @@ from decimal import Decimal
  
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine,select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -63,4 +63,11 @@ def test_product_price_must_be_positive(db):
     db.add(Product(sku="FREE-001", name="Free item", price=Decimal("0"), category=cat))
     with pytest.raises(IntegrityError):
         db.commit()
- 
+
+def test_product_brand_is_optional(db):
+    cat = Category(name="Stationery", slug="stationery")
+    db.add(Product(sku="NOTE-001", name="Notebook", price=Decimal("149"), category=cat))
+    db.add(Product(sku="PEN-001", name="Gel Pen", price=Decimal("20"), brand="Cello", category=cat))
+    db.commit()
+    brands = {p.sku: p.brand for p in db.scalars(select(Product))}
+    assert brands == {"NOTE-001": None, "PEN-001": "Cello"}
