@@ -22,7 +22,6 @@ def valid_product():
         "in_stock": True,
     }
 
-
 def test_health():
     response = client.get("/health")
     assert response.status_code == 200
@@ -32,7 +31,7 @@ def test_health():
 def test_about():
     response = client.get("/about")
     assert response.status_code == 200
-    assert response.json()["api_version"] == "0.5.0"
+    assert response.json()["api_version"] == "0.6.0"
     assert response.json()["environment"] == "development"
 
 
