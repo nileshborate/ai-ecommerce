@@ -1,41 +1,11 @@
 from decimal import Decimal
  
 import pytest
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine,select
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
- 
-from backend.app.db.base import Base
-from backend.app.db.session import get_db
-from backend.app.main import app
+
 from backend.app.models import Category, Product
 
-# A throw-away in-memory SQLite database: fast, and no PostgreSQL needed for tests.
-test_engine = create_engine(
-    "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-)
-TestingSession = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
-
-@pytest.fixture()
-def db():
-    Base.metadata.create_all(bind=test_engine)
-    session = TestingSession()
-    try:
-        yield session
-    finally:
-        session.close()
-        Base.metadata.drop_all(bind=test_engine)
-
-
-@pytest.fixture()
-def client(db):
-    app.dependency_overrides[get_db] = lambda: db
-    yield TestClient(app)
-    app.dependency_overrides.clear()
- 
- 
 def test_list_categories_empty(client):
     response = client.get("/categories")
     assert response.status_code == 200

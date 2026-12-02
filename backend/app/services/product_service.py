@@ -1,47 +1,70 @@
 from fastapi import HTTPException, status
-from ..data.product_store import PRODUCTS
-from ..schemas.product import Product, ProductCreate, ProductPatch
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+ 
+from ..models import Category, Product
+from ..repositories import product_repository as repo
+from ..schemas.product import ProductCreate, ProductPatch
 
-def find_product(product_id: int) -> Product:
-    for product in PRODUCTS:
-        if product.id == product_id:
-            return product
-    raise HTTPException(status_code=404, detail="Product not found")
-
-def check_unique_sku(sku: str, *, except_id: int | None = None) -> None:
-    if any(p.sku == sku and p.id != except_id for p in PRODUCTS):
-        raise HTTPException(status_code=409, detail="SKU already exists")
-
-def list_products(category: str | None, in_stock: bool | None, limit: int) -> list[Product]:
-    results = PRODUCTS
-    if category is not None:
-        results = [p for p in results if p.category.casefold() == category.casefold()]
-    if in_stock is not None:
-        results = [p for p in results if p.in_stock == in_stock]
-    return results[:limit]
-
-def create_product(payload: ProductCreate) -> Product:
-    check_unique_sku(payload.sku)
-    new_id = max((p.id for p in PRODUCTS), default=0) + 1
-    product = Product(id=new_id, **payload.model_dump())
-    PRODUCTS.append(product)
+def get_product(db: Session, product_id: int) -> Product:
+    product = repo.get(db, product_id)
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
     return product
 
-def replace_product(product_id: int, payload: ProductCreate) -> Product:
-    previous = find_product(product_id)
-    check_unique_sku(payload.sku, except_id=product_id)
-    updated = Product(id=product_id, **payload.model_dump())
-    PRODUCTS[PRODUCTS.index(previous)] = updated
-    return updated
+def list_products(db: Session, category: str | None, in_stock: bool | None, limit: int) -> list[Product]:
+    return repo.list_products(db, category=category, in_stock=in_stock, limit=limit)
 
-def patch_product(product_id: int, payload: ProductPatch) -> Product:
-    previous = find_product(product_id)
+def _ensure_category(db: Session, category_id: int) -> None:
+    if db.get(Category, category_id) is None:
+        raise HTTPException(status_code=422, detail="Category does not exist")
+
+def _ensure_unique_sku(db: Session, sku: str, *, except_id: int | None = None) -> None:
+    existing = repo.get_by_sku(db, sku)
+    if existing is not None and existing.id != except_id:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="SKU already exists")
+
+def _commit(db: Session) -> None:
+    """Save the transaction. If the database rejects it, undo everything."""
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        # Two requests with the same SKU at the same moment: the UNIQUE constraint wins.
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="SKU already exists")
+
+def create_product(db: Session, payload: ProductCreate) -> Product:
+    _ensure_category(db, payload.category_id)
+    _ensure_unique_sku(db, payload.sku)
+    product = repo.add(db, Product(**payload.model_dump()))
+    _commit(db)
+    db.refresh(product)  # load id, created_at, updated_at written by PostgreSQL
+    return product
+
+def replace_product(db: Session, product_id: int, payload: ProductCreate) -> Product:
+    product = get_product(db, product_id)
+    _ensure_category(db, payload.category_id)
+    _ensure_unique_sku(db, payload.sku, except_id=product_id)
+    for field, value in payload.model_dump().items():
+        setattr(product, field, value)
+    _commit(db)
+    db.refresh(product)
+    return product
+
+def patch_product(db: Session, product_id: int, payload: ProductPatch) -> Product:
+    product = get_product(db, product_id)
     changes = payload.model_dump(exclude_unset=True)
+    if "category_id" in changes:
+        _ensure_category(db, changes["category_id"])
     if "sku" in changes:
-        check_unique_sku(changes["sku"], except_id=product_id)
-    updated = Product.model_validate({**previous.model_dump(), **changes})
-    PRODUCTS[PRODUCTS.index(previous)] = updated
-    return updated
+        _ensure_unique_sku(db, changes["sku"], except_id=product_id)
+    for field, value in changes.items():
+        setattr(product, field, value)
+    _commit(db)
+    db.refresh(product)
+    return product
 
-def delete_product(product_id: int) -> None:
-    PRODUCTS.remove(find_product(product_id))
+def delete_product(db: Session, product_id: int) -> None:
+    product = get_product(db, product_id)
+    repo.delete(db, product)
+    _commit(db)

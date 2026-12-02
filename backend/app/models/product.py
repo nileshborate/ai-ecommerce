@@ -27,6 +27,7 @@ class Product(Base):
     )
     
      # Many products belong to one category
-    category: Mapped["Category"] = relationship(back_populates="products")
+     # lazy="joined": load the category in the same SELECT (one query, no extra round trip).
+    category: Mapped["Category"] = relationship(back_populates="products", lazy="joined")
     def __repr__(self) -> str:
         return f"Product(id={self.id}, sku={self.sku!r})"

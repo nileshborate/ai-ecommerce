@@ -89,25 +89,29 @@ backend/
 ├── .env.example            # copy to backend/.env (never commit .env)
 ├── requirements.txt        # app dependencies
 ├── requirements-dev.txt    # test dependencies
+├── migrations/             # Alembic: env.py + versions/ (one file per table change)
 ├── app/
 │   ├── main.py             # creates the FastAPI app and includes routers
 │   ├── core/config.py      # settings loaded from environment / backend/.env
-│   ├── db/base.py          # DeclarativeBase for all ORM models
+│   ├── db/base.py          # DeclarativeBase + naming convention
 │   ├── db/session.py       # engine, SessionLocal, get_db dependency
-│   ├── db/create_tables.py # one-time table creation (Alembic replaces it)
 │   ├── models/             # ORM models: Category, Product
-│   ├── schemas/product.py  # Pydantic models: ProductCreate, Product, ProductPatch
-│   ├── data/product_store.py      # temporary in-memory product list
-│   ├── services/product_service.py # business rules (404, 409, create, update...)
+│   ├── schemas/            # Pydantic: ProductCreate, ProductPatch, ProductRead, CategoryRead
+│   ├── repositories/       # database queries only (select, get, add, delete)
+│   ├── services/           # business rules (404, 409, valid category) + transactions
 │   └── routers/
 │       ├── system.py       # GET /health, GET /health/db, GET /about
-│       ├── categories.py   # GET /categories (reads PostgreSQL)
-│       └── products.py     # /products CRUD endpoints
+│       ├── categories.py   # GET /categories
+│       └── products.py     # /products CRUD (PostgreSQL)
 └── tests/
-    └── test_main.py
+    ├── conftest.py         # shared SQLite test database + client fixtures
+    ├── test_main.py        # system endpoints
+    ├── test_categories.py
+    ├── test_products.py    # product CRUD on a real (SQLite) database
+    └── test_migrations.py
 ```
 
-Each layer has one job: **routers** handle HTTP, **services** hold business rules, **schemas** validate data, **data** stores records (PostgreSQL will replace this layer next), and **core** holds configuration.
+Each layer has one job: **routers** handle HTTP, **services** hold business rules and transactions, **repositories** talk to the database, **schemas** validate data, **models** describe tables, and **core** holds configuration.
 
 ## Troubleshooting
 
@@ -144,11 +148,11 @@ PostgreSQL, SQLAlchemy models, Alembic migrations, authentication and authorizat
 
 - GET /health: application status
 - GET /about: project name and version
-- GET /products: in-memory sample catalog; category, in_stock and limit query parameters
+- GET /products: product catalog; category, in_stock and limit query parameters
 - GET /products/{product_id}: one product; HTTP 404 if missing, HTTP 422 if path input invalid
 - /docs: interactive OpenAPI (Swagger UI)
 
-The product list is in-memory demo data, not PostgreSQL or production persistence.
+(Episodes 015–020 used an in-memory list; since Episode 021 products are stored in PostgreSQL.)
 
 ## Episode 016 — POST, PUT, PATCH & DELETE
 
@@ -271,5 +275,32 @@ Always open and review a generated migration before running `upgrade`. Autogener
 Tables made by `create_all` have no migration history. On a development database with demo data only, drop `products` and `categories` once, then run `alembic upgrade head`. (On a database with real data you would use `alembic stamp head` instead.)
 
 Tests: `test_migrations.py` checks there is a single head and runs upgrade → downgrade on a temporary SQLite file. 31 tests.
+
+## Episode 021 — Product CRUD on PostgreSQL
+
+The `/products` API now reads and writes the `products` table. The in-memory `data/product_store.py` is removed.
+
+| Layer      | File                                 | Job                                                                                   |
+| ---------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| Router     | `routers/products.py`                | HTTP: path/query/body, status codes, `Depends(get_db)`                                |
+| Service    | `services/product_service.py`        | Rules: 404, 409 duplicate SKU, 422 unknown category, `commit` / `rollback`            |
+| Repository | `repositories/product_repository.py` | Queries: `db.get`, `select(...)`, `add`, `delete`                                     |
+| Schemas    | `schemas/product.py`                 | `ProductCreate`, `ProductPatch`, `ProductRead` (nested category, computed `in_stock`) |
+
+### API contract changes (version 0.8.0)
+
+- Create/replace body: `sku, name, description?, brand?, price, stock, is_active, category_id`.
+- Responses include `category {id, name, slug}`, `in_stock` (stock > 0), `created_at`, `updated_at`.
+- `price` is a decimal string, for example `"799.00"` (exact money, never float).
+- `GET /products?category=electronics` filters by category **slug**.
+- Unknown `category_id` → **422** `Category does not exist`. Duplicate SKU → **409**.
+
+### Transactions
+
+`db.commit()` saves, `db.refresh()` reloads values written by PostgreSQL (id, timestamps), and `db.rollback()` undoes a failed transaction. If the UNIQUE constraint rejects a SKU (two requests at the same moment), the service rolls back and returns 409.
+
+### Tests
+
+`tests/conftest.py` shares the SQLite test database. `test_products.py` covers every CRUD path, including the rollback. 32 tests.
 
 Return to the [project overview](../README.md).
