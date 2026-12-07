@@ -35,3 +35,23 @@ def test_upgrade_and_downgrade(tmp_path):
     command.downgrade(config, "base")
     assert set(inspect(engine).get_table_names()) == {"alembic_version"}
     engine.dispose()
+
+
+def test_mrp_migration_fills_existing_rows(tmp_path):
+    # Data migration: rows that existed before EP022 get mrp = price.
+    url = f"sqlite:///{tmp_path / 'data.db'}"
+    config = alembic_config(url)
+    engine = create_engine(url)
+    command.upgrade(config, "d36e2651c80f")  # the database as it was after Episode 020
+    with engine.begin() as conn:
+        # SQLite has no now(), so the timestamps are given here.
+        conn.exec_driver_sql("INSERT INTO categories (name, slug, created_at) VALUES ('Electronics', 'electronics', CURRENT_TIMESTAMP)")
+        conn.exec_driver_sql(
+            "INSERT INTO products (sku, name, price, stock, category_id, created_at, updated_at) "
+            "VALUES ('MOUSE-001', 'Mouse', 799, 25, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"
+        )
+    command.upgrade(config, "head")
+    with engine.connect() as conn:
+        row = conn.exec_driver_sql("SELECT price, mrp, rating, rating_count FROM products").one()
+    assert (float(row[0]), float(row[1]), float(row[2]), row[3]) == (799.0, 799.0, 0.0, 0)
+    engine.dispose()

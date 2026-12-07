@@ -1,5 +1,5 @@
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 from .category import CategoryRead
 SKU_PATTERN = r"^[A-Z0-9-]+$"
@@ -11,9 +11,21 @@ class ProductCreate(BaseModel):
     description: str | None = None
     brand: str | None = Field(default=None, max_length=80)
     price: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    mrp: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2,
+                                description="Maximum Retail Price. Empty = same as price (no discount)")
+    rating: Decimal = Field(default=Decimal("0"), ge=0, le=5, max_digits=2, decimal_places=1)
+    rating_count: int = Field(default=0, ge=0)
     stock: int = Field(default=0, ge=0)
     is_active: bool = True
     category_id: int = Field(gt=0)
+    
+    @model_validator(mode="after")
+    def mrp_not_below_price(self):
+        if self.mrp is None:
+            self.mrp = self.price
+        if self.mrp < self.price:
+            raise ValueError("MRP cannot be less than the selling price")
+        return self
     
 class ProductPatch(BaseModel):
     """PATCH: send only the fields you want to change."""
@@ -22,6 +34,9 @@ class ProductPatch(BaseModel):
     description: str | None = None
     brand: str | None = Field(default=None, max_length=80)
     price: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
+    mrp: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
+    rating: Decimal | None = Field(default=None, ge=0, le=5, max_digits=2, decimal_places=1)
+    rating_count: int | None = Field(default=None, ge=0)
     stock: int | None = Field(default=None, ge=0)
     is_active: bool | None = None
     category_id: int | None = Field(default=None, gt=0)
@@ -47,6 +62,9 @@ class ProductRead(BaseModel):
     description: str | None
     brand: str | None
     price: Decimal
+    mrp: Decimal  
+    rating: Decimal  
+    rating_count: int
     stock: int
     is_active: bool
     category: CategoryRead
@@ -57,3 +75,18 @@ class ProductRead(BaseModel):
     @property
     def in_stock(self) -> bool:
         return self.stock > 0
+    
+    @computed_field
+    @property
+    def discount_percent(self) -> int:
+        """(MRP - price) / MRP x 100, rounded. Calculated, never stored."""
+        if self.mrp <= self.price:
+            return 0
+        percent = (self.mrp - self.price) * 100 / self.mrp
+        return int(percent.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+ 
+    @computed_field
+    @property
+    def savings(self) -> Decimal:
+        """How much the customer saves: MRP - price."""
+        return self.mrp - self.price

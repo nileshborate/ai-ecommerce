@@ -303,4 +303,26 @@ The `/products` API now reads and writes the `products` table. The in-memory `da
 
 `tests/conftest.py` shares the SQLite test database. `test_products.py` covers every CRUD path, including the rollback. 32 tests.
 
+## Episode 022 — MRP, discount & rating
+
+New product fields (version 0.9.0):
+
+| Field          | Type                     | Rule                                                                                                                      |
+| -------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `mrp`          | Numeric(10, 2), NOT NULL | Maximum Retail Price. `mrp >= price` (Pydantic + CHECK `ck_products_mrp_gte_price`). Empty in POST/PUT → same as `price`. |
+| `rating`       | Numeric(2, 1), default 0 | 0.0 – 5.0 (Pydantic `ge=0, le=5` + CHECK `ck_products_rating_range`)                                                      |
+| `rating_count` | Integer, default 0       | `>= 0` (CHECK `ck_products_rating_count_not_negative`)                                                                    |
+
+Calculated in `ProductRead` (never stored): `discount_percent` = round((mrp − price) / mrp × 100) and `savings` = mrp − price.
+
+### Migration `add mrp and rating to products` (edited by hand)
+
+Autogenerate wrote `add_column('mrp', nullable=False)`, which fails on a table with rows (`column "mrp" contains null values`), and it does not detect CHECK constraints. The final migration:
+
+1. adds `mrp` as nullable (`rating` and `rating_count` use `server_default="0"`),
+2. runs `UPDATE products SET mrp = price` for existing rows,
+3. makes `mrp` NOT NULL and creates the three CHECK constraints.
+
+`op.batch_alter_table` makes the same migration work on PostgreSQL and on SQLite (tests). 40 tests, including a test that the migration fills `mrp` for old rows.
+
 Return to the [project overview](../README.md).

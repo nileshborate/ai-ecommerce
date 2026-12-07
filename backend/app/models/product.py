@@ -11,6 +11,9 @@ class Product(Base):
     __table_args__ = (
         CheckConstraint("price > 0", name="ck_products_price_positive"),
         CheckConstraint("stock >= 0", name="ck_products_stock_not_negative"),
+        CheckConstraint("mrp >= price", name="ck_products_mrp_gte_price"),
+        CheckConstraint("rating >= 0 AND rating <= 5", name="ck_products_rating_range"),
+        CheckConstraint("rating_count >= 0", name="ck_products_rating_count_not_negative"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     sku: Mapped[str] = mapped_column(String(30), unique=True)
@@ -18,6 +21,11 @@ class Product(Base):
     description: Mapped[str | None] = mapped_column(Text)
     brand: Mapped[str | None] = mapped_column(String(80))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    # MRP = Maximum Retail Price printed on the box. price = our selling price.
+    mrp: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    # Average customer rating 0.0–5.0 (reviews come later) and how many ratings.
+    rating: Mapped[Decimal] = mapped_column(Numeric(2, 1), default=0, server_default="0")
+    rating_count: Mapped[int] = mapped_column(default=0, server_default="0")
     stock: Mapped[int] = mapped_column(default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), index=True)

@@ -15,9 +15,9 @@ def seed(db):
     db.add_all([electronics, stationery])
     db.commit()
     db.add_all([
-        Product(sku="MOUSE-001", name="Wireless Mouse", price=Decimal("799"), stock=25, category_id=electronics.id),
-        Product(sku="NOTE-001", name="Notebook", price=Decimal("149"), stock=100, category_id=stationery.id),
-        Product(sku="CABLE-001", name="USB-C Cable", price=Decimal("399"), stock=0, category_id=electronics.id),
+        Product(sku="MOUSE-001", name="Wireless Mouse", price=Decimal("799"), mrp=Decimal("999"), stock=25, category_id=electronics.id),
+        Product(sku="NOTE-001", name="Notebook", price=Decimal("149"), mrp=Decimal("149"), stock=100, category_id=stationery.id),
+        Product(sku="CABLE-001", name="USB-C Cable", price=Decimal("399"), mrp=Decimal("399"), stock=0, category_id=electronics.id),
     ])
     db.commit()
     return {"electronics": electronics.id, "stationery": stationery.id}
@@ -121,9 +121,9 @@ def test_put_existing_sku_returns_409(client, seed):
 
 # ---------- PATCH ----------
 def test_patch_only_one_field(client, seed):
-    response = client.patch("/products/2", json={"price": "199.00"})
+    response = client.patch("/products/2", json={"price": "129.00"})
     assert response.status_code == 200
-    assert response.json()["price"] == "199.00"
+    assert response.json()["price"] == "129.00"
     assert response.json()["name"] == "Notebook"
 
 
@@ -156,3 +156,51 @@ def test_delete_returns_204_and_removes_row(client, seed, db):
 
 def test_delete_missing_product_returns_404(client, seed):
     assert client.delete("/products/999").status_code == 404
+
+
+# ---------- Episode 022: MRP, discount and rating ----------
+def test_read_has_mrp_discount_and_rating(client, seed):
+    body = client.get("/products/1").json()
+    assert (body["price"], body["mrp"], body["savings"]) == ("799.00", "999.00", "200.00")
+    assert body["discount_percent"] == 20
+    assert (body["rating"], body["rating_count"]) == ("0.0", 0)
+
+
+def test_create_without_mrp_uses_price(client, seed):
+    body = client.post("/products", json=valid_product(seed["electronics"])).json()
+    assert body["mrp"] == body["price"] == "1999.00"
+    assert body["discount_percent"] == 0
+
+
+def test_create_with_mrp_below_price_returns_422(client, seed):
+    response = client.post("/products", json={**valid_product(), "mrp": "999.00"})
+    assert response.status_code == 422
+    assert "MRP cannot be less than the selling price" in response.text
+
+
+def test_rating_must_be_between_0_and_5(client, seed):
+    assert client.post("/products", json={**valid_product(), "rating": "5.5"}).status_code == 422
+    assert client.patch("/products/1", json={"rating": "-1"}).status_code == 422
+    body = client.patch("/products/1", json={"rating": "4.3", "rating_count": 128}).json()
+    assert (body["rating"], body["rating_count"]) == ("4.3", 128)
+
+
+def test_patch_mrp_below_current_price_returns_422(client, seed):
+    response = client.patch("/products/1", json={"mrp": "500.00"})
+    assert response.status_code == 422
+    assert response.json()["detail"] == "MRP cannot be less than the selling price"
+    assert client.get("/products/1").json()["mrp"] == "999.00"  # nothing changed
+
+
+def test_patch_price_updates_discount(client, seed):
+    assert client.patch("/products/1", json={"price": "749.25"}).json()["discount_percent"] == 25
+
+
+def test_database_check_blocks_mrp_below_price(db, seed):
+    import pytest
+    from sqlalchemy.exc import IntegrityError
+    product = db.get(Product, 2)
+    product.mrp = Decimal("10")   # bypass the API: the CHECK constraint still protects us
+    with pytest.raises(IntegrityError):
+        db.commit()
+    db.rollback()
