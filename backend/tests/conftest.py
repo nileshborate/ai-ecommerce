@@ -1,35 +1,80 @@
-"""Shared test fixtures: every test gets a fresh in-memory SQLite database."""
+"""Shared test fixtures: every test gets a fresh in-memory SQLite database.
+    TEST_DATABASE_URL set (backend/.env) → tests run on a real PostgreSQL test database,
+    built with our Alembic migrations. Not set → in-memory SQLite (quick, no server needed).
+    Tests NEVER use the development database.
+"""
+from pathlib import Path
+ 
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
-
+ 
+from backend.app.core.config import settings
 from backend.app.db.base import Base
 from backend.app.db.session import get_db
 from backend.app.main import app
 
-# StaticPool: all sessions share the same in-memory database.
-test_engine = create_engine(
-    "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
-)
+
+TEST_URL = settings.test_database_url
+ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
+
+def check_safe_test_database(url: str) -> None:
+    """Refuse to run tests on any database that could hold real data."""
+    if make_url(url) == make_url(settings.database_url):
+        raise RuntimeError("TEST_DATABASE_URL must not be the same as DATABASE_URL")
+    if not (make_url(url).database or "").endswith("_test"):
+        raise RuntimeError("Test database name must end with '_test'")
+
+if TEST_URL:
+    check_safe_test_database(TEST_URL)
+    test_engine = create_engine(TEST_URL)
+else:
+    # StaticPool: all sessions share the same in-memory database.
+    test_engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+
 TestingSession = sessionmaker(bind=test_engine, autoflush=False, expire_on_commit=False)
 
+@pytest.fixture(scope="session", autouse=True)
+def database_schema():
+    """Build the tables once for the whole test run."""
+    if TEST_URL:
+        config = Config(str(ALEMBIC_INI))
+        config.set_main_option("sqlalchemy.url", TEST_URL.replace("%", "%%"))
+        command.upgrade(config, "head")   # same migrations as production
+    else:
+        Base.metadata.create_all(bind=test_engine)
+    yield
+    if not TEST_URL:
+        Base.metadata.drop_all(bind=test_engine)
+    test_engine.dispose()
 
+def clean_tables() -> None:
+    with test_engine.begin() as conn:
+        if TEST_URL:
+            # Sequences (ids) are not rolled back by transactions, so we reset them here.
+            conn.execute(text("TRUNCATE products, categories RESTART IDENTITY CASCADE"))
+        else:
+            conn.execute(text("DELETE FROM products"))
+            conn.execute(text("DELETE FROM categories"))
+        
 @pytest.fixture()
 def db():
-    Base.metadata.create_all(bind=test_engine)
+    clean_tables()   # every test starts with empty tables and ids from 1
     session = TestingSession()
     try:
         yield session
     finally:
         session.close()
-        Base.metadata.drop_all(bind=test_engine)
 
 
 @pytest.fixture()
 def client(db):
-    # The API uses our test session instead of PostgreSQL.
+    # The API uses our test session instead of the development database.
     app.dependency_overrides[get_db] = lambda: db
     yield TestClient(app)
     app.dependency_overrides.clear()

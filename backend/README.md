@@ -368,4 +368,37 @@ FROM generate_series(1, 10000) AS g;
 
 47 tests.
 
+## Episode 024 — Test database & seed data
+
+### Tests on a real PostgreSQL test database
+
+1. pgAdmin → Query Tool: `CREATE DATABASE shopsphere_test OWNER shopsphere_user;`
+2. `backend/.env`: `TEST_DATABASE_URL=postgresql+psycopg://shopsphere_user:<password>@localhost:5432/shopsphere_test`
+3. `python -m pytest -v .\backend\tests\`
+
+`tests/conftest.py`:
+
+- builds the test database with **Alembic** (`upgrade head`), the same migrations as production;
+- refuses to run if the test URL equals `DATABASE_URL` or the database name does not end with `_test`;
+- empties the tables before every test with `TRUNCATE ... RESTART IDENTITY` (sequences are not rolled back by transactions, so ids start at 1 again);
+- falls back to in-memory SQLite when `TEST_DATABASE_URL` is empty (quick runs, CI later).
+
+The development database is never touched by tests.
+
+### Seed data (version 0.11.0)
+
+```powershell
+python -m backend.app.db.seed
+```
+
+Loads 6 categories and 120 realistic products (`app/db/seed_data.py`). It is **idempotent**: categories are matched by slug and products by SKU, so a second run updates instead of duplicating. Everything runs in one transaction.
+
+Remove the Episode 023 demo rows first (one time):
+
+```sql
+DELETE FROM products WHERE sku LIKE 'GEN-%';
+```
+
+53 tests (new: `test_seed.py`).
+
 Return to the [project overview](../README.md).
