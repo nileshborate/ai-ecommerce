@@ -148,7 +148,7 @@ PostgreSQL, SQLAlchemy models, Alembic migrations, authentication and authorizat
 
 - GET /health: application status
 - GET /about: project name and version
-- GET /products: product catalog; category, in_stock and limit query parameters
+- GET /products: product catalog page; filters, sort and pagination (Episode 023)
 - GET /products/{product_id}: one product; HTTP 404 if missing, HTTP 422 if path input invalid
 - /docs: interactive OpenAPI (Swagger UI)
 
@@ -324,5 +324,48 @@ Autogenerate wrote `add_column('mrp', nullable=False)`, which fails on a table w
 3. makes `mrp` NOT NULL and creates the three CHECK constraints.
 
 `op.batch_alter_table` makes the same migration work on PostgreSQL and on SQLite (tests). 40 tests, including a test that the migration fills `mrp` for old rows.
+
+## Episode 023 — Pagination, sorting, filters & indexes
+
+`GET /products` now returns **one page** plus the numbers a store UI needs (version 0.10.0):
+
+```json
+{ "items": [ ... ], "total": 3043, "page": 1, "size": 12, "pages": 254 }
+```
+
+| Query parameter          | Example          | Rule                                                                    |
+| ------------------------ | ---------------- | ----------------------------------------------------------------------- |
+| `page`, `size`           | `page=2&size=12` | page ≥ 1, size 1–50 (default 12)                                        |
+| `category`               | `electronics`    | category slug                                                           |
+| `brand`                  | `logitech`       | case-insensitive                                                        |
+| `min_price`, `max_price` | `500`, `2000`    | `min_price` ≤ `max_price`, else 422                                     |
+| `min_rating`             | `4`              | 0–5                                                                     |
+| `in_stock`               | `true`           | stock > 0                                                               |
+| `q`                      | `mouse`          | name contains (ILIKE), 2–50 characters                                  |
+| `sort`                   | `price_asc`      | `newest`, `price_asc`, `price_desc`, `rating`, `popularity`, `discount` |
+
+- The filters are one Pydantic model (`ProductFilters`) used with `Annotated[ProductFilters, Query()]`.
+- `schemas/common.py` has a generic `Page[T]`, reused later for orders and reviews.
+- Only active products (`is_active = true`) are listed.
+- Every sort ends with `id`, so rows with the same price never move between pages.
+- `total` uses `SELECT count(*)` on the same filtered query.
+
+### Indexes
+
+Migration `add product indexes` adds `ix_products_price`, `ix_products_rating` and `ix_products_created_at` (`index=True` in the model). With 10,000 demo rows, `EXPLAIN` changes from `Seq Scan + Sort` to `Index Scan using ix_products_price`.
+
+Demo rows for practice (pgAdmin), removed again in Episode 024:
+
+```sql
+-- delete later with: DELETE FROM products WHERE sku LIKE 'GEN-%';
+INSERT INTO products (sku, name, brand, price, mrp, stock, rating, rating_count, category_id)
+SELECT 'GEN-' || g, 'Demo product ' || g,
+       (ARRAY['Logitech', 'HP', 'Dell', 'Classmate', 'Cello', 'Boat'])[1 + g % 6],
+       50 + (g * 37) % 4950, round((50 + (g * 37) % 4950) * (1 + (g % 5) * 0.1), 2),
+       g % 50, round((g % 51) / 10.0, 1), g % 500, 1 + g % 2
+FROM generate_series(1, 10000) AS g;
+```
+
+47 tests.
 
 Return to the [project overview](../README.md).

@@ -34,16 +34,70 @@ def valid_product(category_id=1):
     }
 
 
-# ---------- GET ----------
-def test_list_products(client, seed):
-    response = client.get("/products")
-    assert response.status_code == 200
-    assert [p["sku"] for p in response.json()] == ["MOUSE-001", "NOTE-001", "CABLE-001"]
+# ---------- GET list: page, filters, sort (Episode 023) ----------
+def skus(response):
+    return [p["sku"] for p in response.json()["items"]]
+
+
+def test_list_returns_a_page(client, seed):
+    body = client.get("/products").json()
+    assert (body["total"], body["page"], body["size"], body["pages"]) == (3, 1, 12, 1)
+    assert len(body["items"]) == 3
 
 
 def test_filter_by_category_and_stock(client, seed):
     response = client.get("/products?category=electronics&in_stock=true")
-    assert [p["sku"] for p in response.json()] == ["MOUSE-001"]
+    assert skus(response) == ["MOUSE-001"]
+    assert response.json()["total"] == 1
+
+
+def test_pagination_pages_and_total(client, seed):
+    first = client.get("/products?size=2&page=1&sort=price_asc").json()
+    second = client.get("/products?size=2&page=2&sort=price_asc").json()
+    assert (first["total"], first["pages"]) == (3, 2)
+    assert [p["sku"] for p in first["items"]] == ["NOTE-001", "CABLE-001"]
+    assert [p["sku"] for p in second["items"]] == ["MOUSE-001"]
+    assert client.get("/products?size=2&page=3").json()["items"] == []
+
+
+def test_sort_by_price(client, seed):
+    assert skus(client.get("/products?sort=price_asc")) == ["NOTE-001", "CABLE-001", "MOUSE-001"]
+    assert skus(client.get("/products?sort=price_desc")) == ["MOUSE-001", "CABLE-001", "NOTE-001"]
+
+
+def test_price_range(client, seed):
+    response = client.get("/products?min_price=300&max_price=800&sort=price_asc")
+    assert skus(response) == ["CABLE-001", "MOUSE-001"]
+
+
+def test_min_price_above_max_price_returns_422(client, seed):
+    response = client.get("/products?min_price=2000&max_price=500")
+    assert response.status_code == 422
+    assert "min_price cannot be greater than max_price" in response.text
+
+
+def test_brand_search_and_rating_filters(client, seed):
+    client.patch("/products/1", json={"brand": "Logitech", "rating": "4.4", "rating_count": 120})
+    assert skus(client.get("/products?brand=logitech")) == ["MOUSE-001"]
+    assert skus(client.get("/products?q=mouse")) == ["MOUSE-001"]
+    assert skus(client.get("/products?min_rating=4")) == ["MOUSE-001"]
+
+
+def test_sort_by_discount_and_popularity(client, seed):
+    client.patch("/products/2", json={"rating_count": 50})
+    assert skus(client.get("/products?sort=discount"))[0] == "MOUSE-001"   # mrp 999, price 799 = 20%
+    assert skus(client.get("/products?sort=popularity"))[0] == "NOTE-001"
+
+
+def test_inactive_products_are_hidden(client, seed):
+    client.patch("/products/3", json={"is_active": False})
+    assert client.get("/products").json()["total"] == 2
+
+
+def test_invalid_list_parameters_return_422(client, seed):
+    for query in ["page=0", "size=0", "size=51", "sort=cheap", "min_rating=6", "q=a"]:
+        assert client.get(f"/products?{query}").status_code == 422, query
+    assert client.get("/products/abc").status_code == 422
 
 
 def test_product_by_id_has_category_and_in_stock(client, seed):
@@ -58,11 +112,6 @@ def test_missing_product_returns_404(client, seed):
     response = client.get("/products/999")
     assert response.status_code == 404
     assert response.json()["detail"] == "Product not found"
-
-
-def test_invalid_id_and_limit_return_422(client, seed):
-    assert client.get("/products/abc").status_code == 422
-    assert client.get("/products?limit=0").status_code == 422
 
 
 # ---------- POST ----------
@@ -100,7 +149,7 @@ def test_integrity_error_rolls_back_and_returns_409(client, seed, db, monkeypatc
     assert response.status_code == 409
     # After rollback the session still works.
     assert client.get("/products").status_code == 200
-    assert len(client.get("/products").json()) == 3
+    assert client.get("/products").json()["total"] == 3
 
 
 # ---------- PUT ----------

@@ -1,10 +1,12 @@
+import math
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
- 
+
 from ..models import Category, Product
 from ..repositories import product_repository as repo
-from ..schemas.product import ProductCreate, ProductPatch
+from ..schemas.common import Page
+from ..schemas.product import ProductCreate, ProductFilters, ProductPatch, ProductRead
 
 def get_product(db: Session, product_id: int) -> Product:
     product = repo.get(db, product_id)
@@ -12,8 +14,15 @@ def get_product(db: Session, product_id: int) -> Product:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
     return product
 
-def list_products(db: Session, category: str | None, in_stock: bool | None, limit: int) -> list[Product]:
-    return repo.list_products(db, category=category, in_stock=in_stock, limit=limit)
+def list_products(db: Session, filters: ProductFilters) -> Page[ProductRead]:
+    items, total = repo.list_products(db, filters)
+    return Page[ProductRead](
+        items=[ProductRead.model_validate(p) for p in items],
+        total=total,
+        page=filters.page,
+        size=filters.size,
+        pages=math.ceil(total / filters.size),
+    )
 
 def _ensure_category(db: Session, category_id: int) -> None:
     if db.get(Category, category_id) is None:

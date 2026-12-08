@@ -1,20 +1,17 @@
 from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
- 
+from typing import Annotated
 from ..db.session import get_db
-from ..schemas.product import ProductCreate, ProductPatch, ProductRead
+from ..schemas.common import Page
+from ..schemas.product import ProductCreate, ProductFilters, ProductPatch, ProductRead
 from ..services import product_service
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
-@router.get("",response_model=list[ProductRead])
-def list_products(
-        category: str | None = Query(default=None, description="Category slug, e.g. electronics"),
-        in_stock: bool | None = None,
-        limit: int = Query(default=10, ge=1, le=50),
-        db: Session = Depends(get_db),
-    ):
-    return product_service.list_products(db,category,in_stock,limit)
+@router.get("", response_model=Page[ProductRead])
+def list_products(filters: Annotated[ProductFilters, Query()], db: Session = Depends(get_db)):
+    """Store product list: filters, sort and pagination in one request."""
+    return product_service.list_products(db, filters)
 
 @router.get("/{product_id}",response_model=ProductRead)
 def get_product(product_id:int = Path(gt=0), db: Session = Depends(get_db)):

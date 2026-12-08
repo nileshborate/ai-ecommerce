@@ -2,6 +2,7 @@ from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 from .category import CategoryRead
+from enum import Enum
 SKU_PATTERN = r"^[A-Z0-9-]+$"
 
 class ProductCreate(BaseModel):
@@ -90,3 +91,33 @@ class ProductRead(BaseModel):
     def savings(self) -> Decimal:
         """How much the customer saves: MRP - price."""
         return self.mrp - self.price
+
+class ProductSort(str, Enum):
+    """Sort options for the product list (like a store's "Sort by" menu)."""
+
+    newest = "newest"
+    price_asc = "price_asc"
+    price_desc = "price_desc"
+    rating = "rating"
+    popularity = "popularity"
+    discount = "discount"
+
+class ProductFilters(BaseModel):
+    """Query parameters for GET /products, validated together."""
+
+    page: int = Field(default=1, ge=1)
+    size: int = Field(default=12, ge=1, le=50)
+    category: str | None = Field(default=None, description="Category slug, e.g. electronics")
+    brand: str | None = None
+    min_price: Decimal | None = Field(default=None, ge=0)
+    max_price: Decimal | None = Field(default=None, ge=0)
+    min_rating: Decimal | None = Field(default=None, ge=0, le=5)
+    in_stock: bool | None = None
+    q: str | None = Field(default=None, min_length=2, max_length=50, description="Search in product name")
+    sort: ProductSort = ProductSort.newest
+    
+    @model_validator(mode="after")
+    def price_range_valid(self):
+        if self.min_price is not None and self.max_price is not None and self.min_price > self.max_price:
+            raise ValueError("min_price cannot be greater than max_price")
+        return self

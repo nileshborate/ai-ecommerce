@@ -20,16 +20,16 @@ class Product(Base):
     name: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
     brand: Mapped[str | None] = mapped_column(String(80))
-    price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    price: Mapped[Decimal] = mapped_column(Numeric(10, 2), index=True)
     # MRP = Maximum Retail Price printed on the box. price = our selling price.
     mrp: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     # Average customer rating 0.0–5.0 (reviews come later) and how many ratings.
-    rating: Mapped[Decimal] = mapped_column(Numeric(2, 1), default=0, server_default="0")
+    rating: Mapped[Decimal] = mapped_column(Numeric(2, 1), default=0, server_default="0", index=True)
     rating_count: Mapped[int] = mapped_column(default=0, server_default="0")
     stock: Mapped[int] = mapped_column(default=0, server_default="0")
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="RESTRICT"), index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
