@@ -401,4 +401,54 @@ DELETE FROM products WHERE sku LIKE 'GEN-%';
 
 53 tests (new: `test_seed.py`).
 
+## Episode 025 — Product images & category tree
+
+### Category tree (self-referencing foreign key)
+
+`categories.parent_id` points to another row of the **same** table. `NULL` = top-level category.
+
+- `ck_categories_not_own_parent` (CHECK): a category is never its own parent.
+- The API also refuses loops: a category cannot be moved under its own child (`422`).
+- `GET /products?category=electronics` includes all subcategories (Audio, Computer Accessories). The repository uses a **recursive CTE** (`WITH RECURSIVE`) to collect the ids of the whole subtree.
+
+| Method | Path                    | Purpose                                            |
+| ------ | ----------------------- | -------------------------------------------------- |
+| GET    | /categories             | flat list, now with `parent_id`                    |
+| GET    | /categories/tree        | nested tree, like a store menu                     |
+| POST   | /categories             | create a category (optional `parent_id`)           |
+| PATCH  | /categories/{id}/parent | move under another category, or `null` = top level |
+
+### Product images (version 0.12.0)
+
+The database stores the image **URL**, never the file bytes (files go to cloud storage, S3 in Phase 15).
+
+- Table `product_images`: `url`, `alt_text`, `position` (display order), `is_main`.
+- `ON DELETE CASCADE`: deleting a product deletes its image rows.
+- Partial unique index `uq_product_images_one_main_per_product` (`WHERE is_main`): at most **one main image** per product.
+- The first image becomes the main image automatically; deleting the main image promotes the next one.
+- `ProductRead` now returns `images` and `main_image_url`. Images load with `selectin` (one extra query per page, no N+1).
+
+| Method | Path                                  | Purpose                                     |
+| ------ | ------------------------------------- | ------------------------------------------- |
+| GET    | /products/{id}/images                 | images in display order                     |
+| POST   | /products/{id}/images                 | add an image (`url`, `alt_text`, `is_main`) |
+| PUT    | /products/{id}/images/{image_id}/main | make it the main image                      |
+| DELETE | /products/{id}/images/{image_id}      | remove an image                             |
+
+### Migration `category tree and product images` (edited by hand)
+
+Autogenerate creates `product_images` and `parent_id`. Two edits:
+
+1. the `categories` changes go inside `op.batch_alter_table("categories")` so SQLite (tests) can run them;
+2. `create_check_constraint("ck_categories_not_own_parent", ...)` is added by hand: autogenerate does not detect CHECK constraints on existing tables.
+
+```powershell
+alembic upgrade head
+python -m backend.app.db.seed     # 8 categories (2 subcategories), 240 demo images
+```
+
+`tests/conftest.py` now empties **every** model table (`Base.metadata.sorted_tables`), so new tables are never forgotten.
+
+75 tests (new: `test_category_tree.py`, `test_product_images.py`).
+
 Return to the [project overview](../README.md).

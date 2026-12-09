@@ -2,6 +2,7 @@ from datetime import datetime
 from decimal import Decimal, ROUND_HALF_UP
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 from .category import CategoryRead
+from .product_image import ProductImageRead
 from enum import Enum
 SKU_PATTERN = r"^[A-Z0-9-]+$"
 
@@ -69,6 +70,7 @@ class ProductRead(BaseModel):
     stock: int
     is_active: bool
     category: CategoryRead
+    images: list[ProductImageRead] = []
     created_at: datetime
     updated_at: datetime
  
@@ -85,12 +87,18 @@ class ProductRead(BaseModel):
             return 0
         percent = (self.mrp - self.price) * 100 / self.mrp
         return int(percent.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
- 
+
     @computed_field
     @property
     def savings(self) -> Decimal:
         """How much the customer saves: MRP - price."""
         return self.mrp - self.price
+    
+    @computed_field
+    @property
+    def main_image_url(self) -> str | None:
+        """URL of the main image (the store's product card shows this one)."""
+        return next((img.url for img in self.images if img.is_main), None)
 
 class ProductSort(str, Enum):
     """Sort options for the product list (like a store's "Sort by" menu)."""

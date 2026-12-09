@@ -54,13 +54,16 @@ def database_schema():
     test_engine.dispose()
 
 def clean_tables() -> None:
+    # Every table our models know, so a new table (product_images) is never forgotten.
+    # sorted_tables = parents first; reversed = children first (images before products).
+    tables = [t.name for t in reversed(Base.metadata.sorted_tables)]
     with test_engine.begin() as conn:
         if TEST_URL:
             # Sequences (ids) are not rolled back by transactions, so we reset them here.
-            conn.execute(text("TRUNCATE products, categories RESTART IDENTITY CASCADE"))
+            conn.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
         else:
-            conn.execute(text("DELETE FROM products"))
-            conn.execute(text("DELETE FROM categories"))
+            for name in tables:
+                conn.execute(text(f"DELETE FROM {name}"))
         
 @pytest.fixture()
 def db():

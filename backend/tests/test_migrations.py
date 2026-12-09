@@ -29,8 +29,9 @@ def test_upgrade_and_downgrade(tmp_path):
  
     command.upgrade(config, "head")
     inspector = inspect(engine)
-    assert {"alembic_version", "categories", "products"} <= set(inspector.get_table_names())
+    assert {"alembic_version", "categories", "products", "product_images"} <= set(inspector.get_table_names())
     assert "brand" in [c["name"] for c in inspector.get_columns("products")]
+    assert "parent_id" in [c["name"] for c in inspector.get_columns("categories")]
  
     command.downgrade(config, "base")
     assert set(inspect(engine).get_table_names()) == {"alembic_version"}

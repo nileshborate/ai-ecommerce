@@ -1,9 +1,9 @@
-"""Seed script and test-database safety (Episode 024)."""
+"""Seed script and test-database safety (Episode 024, tree + images in 025)."""
 import pytest
 from sqlalchemy import func, select
 
 from backend.app.db.seed import seed
-from backend.app.models import Category, Product
+from backend.app.models import Category, Product, ProductImage
 
 from conftest import check_safe_test_database
 
@@ -14,15 +14,15 @@ def count(db, model):
 
 def test_seed_loads_demo_catalog(db):
     stats = seed(db)
-    assert stats == {"categories_created": 6, "products_created": 120, "products_updated": 0}
-    assert (count(db, Category), count(db, Product)) == (6, 120)
+    assert stats == {"categories_created": 8, "products_created": 120, "products_updated": 0, "images_created": 240}
+    assert (count(db, Category), count(db, Product), count(db, ProductImage)) == (8, 120, 240)
 
 
 def test_seed_is_safe_to_run_twice(db):
     seed(db)
     stats = seed(db)
-    assert stats == {"categories_created": 0, "products_created": 0, "products_updated": 120}
-    assert (count(db, Category), count(db, Product)) == (6, 120)   # no duplicates
+    assert stats == {"categories_created": 0, "products_created": 0, "products_updated": 120, "images_created": 0}
+    assert (count(db, Category), count(db, Product), count(db, ProductImage)) == (8, 120, 240)   # no duplicates
 
 
 def test_seed_keeps_existing_products(db):
@@ -43,6 +43,10 @@ def test_seeded_products_follow_store_rules(client, db):
     assert all(float(p["mrp"]) >= float(p["price"]) for p in body["items"])
     assert all(0 <= float(p["rating"]) <= 5 for p in body["items"])
     assert client.get("/products?category=books").json()["total"] == 20
+    # Electronics products live in Audio / Computer Accessories, found through the tree.
+    assert client.get("/products?category=electronics").json()["total"] == 20
+    assert client.get("/products?category=audio").json()["total"] == 4
+    assert all(p["main_image_url"] for p in body["items"])
 
 
 @pytest.mark.parametrize("url", [

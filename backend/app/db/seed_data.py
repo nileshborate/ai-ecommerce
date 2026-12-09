@@ -1,13 +1,24 @@
 from decimal import Decimal
 
 CATEGORIES = [
-    ("Electronics", "electronics"),
-    ("Stationery", "stationery"),
-    ("Fashion", "fashion"),
-    ("Home & Kitchen", "home-kitchen"),
-    ("Books", "books"),
-    ("Sports & Fitness", "sports-fitness"),
+    ("Electronics", "electronics", None),
+    ("Stationery", "stationery", None),
+    ("Fashion", "fashion", None),
+    ("Home & Kitchen", "home-kitchen", None),
+    ("Books", "books", None),
+    ("Sports & Fitness", "sports-fitness", None),
+    ("Audio", "audio", "electronics"),
+    ("Computer Accessories", "computer-accessories", "electronics"),
 ]
+
+# Items that belong to a subcategory instead of the main category.
+SUBCATEGORY = {
+    "Bluetooth Earbuds": "audio",
+    "Wireless Mouse": "computer-accessories",
+    "Mechanical Keyboard": "computer-accessories",
+    "USB-C Hub": "computer-accessories",
+    "27-inch Monitor": "computer-accessories",
+}
 
 CATALOG = [
     ("electronics", "ELEC", ["Logitech", "HP", "Boat", "Dell", "Samsung"],
@@ -48,6 +59,13 @@ def demo_products() -> list[dict]:
                     "stock": (b * 13 + i * 7) % 60,
                     "rating": Decimal((30 + (b * 3 + i * 5) % 21)) / 10,       # 3.0 – 5.0
                     "rating_count": (b * 97 + i * 53) % 900,
-                    "category_slug": slug,
+                    "category_slug": SUBCATEGORY.get(item, slug),
                 })
     return products
+
+def demo_images(sku: str, name: str) -> list[dict]:
+    """Two placeholder pictures per product. Real photos go to cloud storage (S3) later."""
+    return [
+        {"url": f"https://placehold.co/600x600/png?text={sku}", "alt_text": f"{name} - front"},
+        {"url": f"https://placehold.co/600x600/png?text={sku}-2", "alt_text": f"{name} - side"},
+    ]

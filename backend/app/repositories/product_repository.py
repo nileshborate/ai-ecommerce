@@ -1,7 +1,8 @@
 from sqlalchemy import Select, func, select
 from sqlalchemy.orm import Session
 
-from ..models import Category, Product
+from ..models import Product
+from .category_repository import subtree_ids
 from ..schemas.product import ProductFilters, ProductSort
 
 # Every sort ends with Product.id, so rows with the same price never jump between pages.
@@ -25,7 +26,8 @@ def _filtered(f: ProductFilters) -> Select:
     """SELECT products WHERE ... (filters only, no sort, no page)."""
     stmt = select(Product).where(Product.is_active.is_(True))   # the store shows active products only
     if f.category is not None:
-        stmt = stmt.join(Product.category).where(Category.slug == f.category.lower())
+        # Electronics also shows products of Audio, Computer Accessories, ... (all subcategories)
+        stmt = stmt.where(Product.category_id.in_(subtree_ids(f.category.lower())))
     if f.brand is not None:
         stmt = stmt.where(func.lower(Product.brand) == f.brand.lower())
     if f.min_price is not None:

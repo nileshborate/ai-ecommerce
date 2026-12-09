@@ -3,5 +3,6 @@
 # Import every model here so Base.metadata knows all tables.
 from .category import Category
 from .product import Product
+from .product_image import ProductImage
  
-__all__ = ["Category", "Product"]
+__all__ = ["Category", "Product","ProductImage"]

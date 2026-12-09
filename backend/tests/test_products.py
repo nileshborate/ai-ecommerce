@@ -104,7 +104,7 @@ def test_product_by_id_has_category_and_in_stock(client, seed):
     body = client.get("/products/2").json()
     assert body["sku"] == "NOTE-001"
     assert body["price"] == "149.00"
-    assert body["category"] == {"id": seed["stationery"], "name": "Stationery", "slug": "stationery"}
+    assert body["category"] == {"id": seed["stationery"], "name": "Stationery", "slug": "stationery", "parent_id": None}
     assert body["in_stock"] is True
 
 

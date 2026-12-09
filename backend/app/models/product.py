@@ -37,5 +37,16 @@ class Product(Base):
      # Many products belong to one category
      # lazy="joined": load the category in the same SELECT (one query, no extra round trip).
     category: Mapped["Category"] = relationship(back_populates="products", lazy="joined")
+    
+    # One product has many images, in display order.
+    # selectin: images of a whole page load in ONE extra query (no N+1 problem).
+    # delete-orphan: an image removed from the list is deleted from the table.
+    images: Mapped[list["ProductImage"]] = relationship(
+        back_populates="product",
+        order_by="ProductImage.position",
+        lazy="selectin",
+        cascade="all, delete-orphan",
+    )
+    
     def __repr__(self) -> str:
         return f"Product(id={self.id}, sku={self.sku!r})"
