@@ -66,7 +66,7 @@ def test_category_cannot_move_under_its_own_child(client, tree):
     # Electronics under Audio would make a loop: Electronics > Audio > Electronics > ...
     response = client.patch(f"/categories/{tree['electronics']}/parent", json={"parent_id": tree["audio"]})
     assert response.status_code == 422
-    assert "itself or its own child" in response.json()["detail"]
+    assert "itself or its own child" in response.json()["message"]
 
 
 def test_database_blocks_own_parent(db, tree):

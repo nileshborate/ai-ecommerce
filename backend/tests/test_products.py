@@ -111,7 +111,7 @@ def test_product_by_id_has_category_and_in_stock(client, seed):
 def test_missing_product_returns_404(client, seed):
     response = client.get("/products/999")
     assert response.status_code == 404
-    assert response.json()["detail"] == "Product not found"
+    assert response.json()["message"] == "Product not found"
 
 
 # ---------- POST ----------
@@ -128,13 +128,13 @@ def test_create_product_saves_to_database(client, seed, db):
 def test_duplicate_sku_returns_409(client, seed):
     response = client.post("/products", json={**valid_product(), "sku": "MOUSE-001"})
     assert response.status_code == 409
-    assert response.json()["detail"] == "SKU already exists"
+    assert response.json()["message"] == "SKU already exists"
 
 
 def test_unknown_category_returns_422(client, seed):
     response = client.post("/products", json=valid_product(category_id=99))
     assert response.status_code == 422
-    assert response.json()["detail"] == "Category does not exist"
+    assert response.json()["message"] == "Category does not exist"
 
 
 def test_invalid_price_and_sku_return_422(client, seed):
@@ -237,7 +237,7 @@ def test_rating_must_be_between_0_and_5(client, seed):
 def test_patch_mrp_below_current_price_returns_422(client, seed):
     response = client.patch("/products/1", json={"mrp": "500.00"})
     assert response.status_code == 422
-    assert response.json()["detail"] == "MRP cannot be less than the selling price"
+    assert response.json()["message"] == "MRP cannot be less than the selling price"
     assert client.get("/products/1").json()["mrp"] == "999.00"  # nothing changed
 
 

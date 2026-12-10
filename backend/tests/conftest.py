@@ -79,5 +79,6 @@ def db():
 def client(db):
     # The API uses our test session instead of the development database.
     app.dependency_overrides[get_db] = lambda: db
-    yield TestClient(app)
+    #yield TestClient(app)
+    yield TestClient(app, base_url=f"http://testserver{settings.api_prefix}")
     app.dependency_overrides.clear()

@@ -451,4 +451,57 @@ python -m backend.app.db.seed     # 8 categories (2 subcategories), 240 demo ima
 
 75 tests (new: `test_category_tree.py`, `test_product_images.py`).
 
+## Episode 026 — Errors, logging, CORS & API versioning (version 0.13.0)
+
+### API versioning
+
+Business endpoints now live under **`/api/v1`**: `/api/v1/products`, `/api/v1/categories`, `/api/v1/products/{id}/images`.
+Health checks stay at the root (`/health`, `/health/db`, `/about`) for load balancers and monitoring.
+A future breaking change goes to `/api/v2` while `/api/v1` keeps working for old clients.
+
+### One error format
+
+Every error, whatever raised it (our services, Pydantic, an unknown URL, a bug), returns:
+
+```json
+{
+  "code": "not_found",
+  "message": "Product not found",
+  "details": [],
+  "request_id": "a1b2c3d4e5f6"
+}
+```
+
+| Situation                                 | Status | `code`                                                            |
+| ----------------------------------------- | ------ | ----------------------------------------------------------------- |
+| Wrong / missing fields                    | 422    | `validation_error` (every field in `details`)                     |
+| Business rule (MRP < price, loop in tree) | 422    | `unprocessable`                                                   |
+| Not found / unknown URL                   | 404    | `not_found`                                                       |
+| Duplicate SKU or slug                     | 409    | `conflict`                                                        |
+| Wrong HTTP method                         | 405    | `method_not_allowed`                                              |
+| Bug                                       | 500    | `internal_error` (no internal details; full traceback in the log) |
+
+Handlers: `app/core/errors.py`.
+
+### Request id and logging
+
+- Every response has an `X-Request-ID` header. A safe id sent by the client is reused, otherwise a new one is generated.
+- Every log line shows the request id, so all lines of one request can be found together.
+- `LOG_FORMAT=text` (development) or `LOG_FORMAT=json` (production log tools); `LOG_LEVEL=INFO`.
+- Access log: `GET /api/v1/products 200 15.8ms`. Tip: `uvicorn ... --no-access-log` avoids two lines per request.
+- `migrations/env.py` now calls `fileConfig(..., disable_existing_loggers=False)`: otherwise running migrations (also inside pytest) switches off the app loggers.
+
+### CORS
+
+The React dev server (`http://localhost:5173`) may call the API from the browser. Allowed origins: `CORS_ORIGINS` in `.env` (JSON list). `X-Request-ID` is exposed to JavaScript.
+
+```env
+API_PREFIX=/api/v1
+CORS_ORIGINS=["http://localhost:5173","http://127.0.0.1:5173"]
+LOG_LEVEL=INFO
+LOG_FORMAT=text
+```
+
+Tests: `TestClient(app, base_url="http://testserver/api/v1")` in `conftest.py`, so test paths stay short. 92 tests (new: `test_errors_logging.py`).
+
 Return to the [project overview](../README.md).

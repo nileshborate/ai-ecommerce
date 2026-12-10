@@ -1,4 +1,5 @@
 import math
+import logging
 from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -7,6 +8,8 @@ from ..models import Category, Product
 from ..repositories import product_repository as repo
 from ..schemas.common import Page
 from ..schemas.product import ProductCreate, ProductFilters, ProductPatch, ProductRead
+
+logger = logging.getLogger("shopsphere.products")
 
 def get_product(db: Session, product_id: int) -> Product:
     product = repo.get(db, product_id)
@@ -39,6 +42,7 @@ def _commit(db: Session) -> None:
         db.commit()
     except IntegrityError as exc:
         db.rollback()
+        logger.warning("Database rejected the change: %s", exc.orig.__class__.__name__)
         # Two requests with the same SKU at the same moment: the UNIQUE constraint wins.
         if "sku" in str(exc.orig):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="SKU already exists")
@@ -51,6 +55,7 @@ def create_product(db: Session, payload: ProductCreate) -> Product:
     product = repo.add(db, Product(**payload.model_dump()))
     _commit(db)
     db.refresh(product)  # load id, created_at, updated_at written by PostgreSQL
+    logger.info("Product created: id=%s sku=%s", product.id, product.sku)
     return product
 
 def replace_product(db: Session, product_id: int, payload: ProductCreate) -> Product:
@@ -85,3 +90,4 @@ def delete_product(db: Session, product_id: int) -> None:
     product = get_product(db, product_id)
     repo.delete(db, product)
     _commit(db)
+    logger.info("Product deleted: id=%s sku=%s", product_id, product.sku)

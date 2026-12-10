@@ -15,13 +15,13 @@ def test_health():
 def test_about():
     response = client.get("/about")
     assert response.status_code == 200
-    assert response.json()["api_version"] == "0.12.0"
+    assert response.json()["api_version"] == "0.13.0"
     assert response.json()["environment"] == "development"
 
 
 def test_routes_still_registered():
     paths = client.get("/openapi.json").json()["paths"]
-    assert {"/health", "/about", "/products", "/products/{product_id}"} <= set(paths)
+    assert {"/health", "/about", "/api/v1/products", "/api/v1/products/{product_id}"} <= set(paths)
 
 
 def test_database_health_ok(monkeypatch):
@@ -40,4 +40,4 @@ def test_database_health_down(monkeypatch):
     monkeypatch.setattr(session, "get_database_version", broken)
     response = client.get("/health/db")
     assert response.status_code == 503
-    assert response.json()["detail"] == "Database is not reachable"
+    assert response.json()["message"] == "Database is not reachable"
