@@ -504,4 +504,26 @@ LOG_FORMAT=text
 
 Tests: `TestClient(app, base_url="http://testserver/api/v1")` in `conftest.py`, so test paths stay short. 92 tests (new: `test_errors_logging.py`).
 
+## Episode 027 — User model & password hashing (version 0.14.0)
+
+A `users` table and safe password storage. Sign-up comes in Episode 028, login with JWT in Episode 029.
+
+- `app/models/user.py`: email (unique, stored lower-case), full name, optional unique mobile, `password_hash`, `is_active`, `last_login_at`, timestamps. No plain password column, ever.
+- `app/core/security.py`: `hash_password`, `verify_password`, `verify_and_update` with [pwdlib](https://github.com/frankie567/pwdlib). New hashes use **Argon2id**; old **bcrypt** hashes still verify and are upgraded at the next login.
+- `app/services/user_service.py`: `create_user` (409 for a duplicate email or mobile) and `authenticate` (returns the user or `None`).
+- `app/schemas/user.py`: `UserRead` has no password field, so the hash can never appear in a response.
+- Migration: `create users table`.
+
+```bash
+pip install "pwdlib[argon2,bcrypt]"
+alembic upgrade head
+python -m backend.app.db.create_user --email demo@shopsphere.dev --name "Demo Customer"
+```
+
+The password is asked with `getpass`: hidden while typing and never stored in shell history.
+
+A stored hash looks like `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>`: algorithm, version, settings (memory 64 MB, 3 passes, 4 lanes), the random salt and the hash itself.
+
+Tests: 106 (new: `test_users.py`).
+
 Return to the [project overview](../README.md).

@@ -1,0 +1,41 @@
+"""Password hashing (Episode 027).
+
+Rule number one: a plain password is NEVER stored, logged or returned.
+We store only a slow, salted hash. To check a login we hash the typed
+password the same way and compare: the original can never be read back.
+"""
+from pwdlib import PasswordHash
+from pwdlib.exceptions import UnknownHashError
+from pwdlib.hashers.argon2 import Argon2Hasher
+from pwdlib.hashers.bcrypt import BcryptHasher
+
+# The FIRST hasher makes every NEW hash: Argon2id (memory-hard, winner of the
+# Password Hashing Competition). bcrypt is listed only so that old bcrypt hashes
+# (for example users imported from another system) can still log in.
+
+password_hash = PasswordHash((Argon2Hasher(), BcryptHasher()))
+
+def hash_password(plain: str) -> str:
+    """Return a new hash. A random salt is created every time, so the same
+    password gives a different hash for every user."""
+    return password_hash.hash(plain)
+
+def verify_password(plain: str, hashed: str) -> bool:
+    """True if the password matches. A broken or unknown hash is a failed
+    login, never a crash (500)."""
+    try:
+        return password_hash.verify(plain, hashed)
+    except UnknownHashError:
+        return False
+
+def verify_and_update(plain: str, hashed: str) -> tuple[bool, str | None]:
+    """Check the password AND tell us if the hash is outdated.
+
+    Returns (valid, new_hash). new_hash is not None when the stored hash uses
+    an old algorithm or old settings: save it, and the user is upgraded
+    silently at their next successful login.
+    """
+    try:
+        return password_hash.verify_and_update(plain, hashed)
+    except UnknownHashError:
+        return False, None

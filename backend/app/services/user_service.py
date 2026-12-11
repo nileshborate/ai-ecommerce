@@ -1,0 +1,46 @@
+import logging
+from datetime import datetime, timezone
+
+from fastapi import HTTPException, status
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from ..core.security import hash_password, verify_and_update
+from ..models import User
+from ..repositories import user_repository as repo
+
+logger = logging.getLogger("shopsphere.users")
+
+def create_user(db: Session, *, email: str, full_name: str, password: str, mobile: str | None = None) -> User:
+    """Create an account. The plain password lives only inside this function."""
+    if repo.get_by_email(db, email) is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+    user = repo.add(db, User(email=email, full_name=full_name, mobile=mobile, password_hash=hash_password(password)))
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two sign-ups with the same email at the same moment: UNIQUE wins.
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email or mobile already registered")
+    db.refresh(user)
+    logger.info("User created: id=%s", user.id)   # id only: no email, never the password
+    return user
+
+def authenticate(db: Session, email: str, password: str) -> User | None:
+    """Return the user if email + password are right, else None.
+
+    Used by the login endpoint in Episode 029. If the stored hash is outdated
+    (bcrypt or old Argon2 settings), it is upgraded right here.
+    """
+    user = repo.get_by_email(db, email)
+    if user is None or not user.is_active:
+        return None
+    valid, new_hash = verify_and_update(password, user.password_hash)
+    if not valid:
+        return None
+    if new_hash is not None:
+        user.password_hash = new_hash
+        logger.info("Password hash upgraded: id=%s", user.id)
+    user.last_login_at = datetime.now(timezone.utc)
+    db.commit()
+    return user

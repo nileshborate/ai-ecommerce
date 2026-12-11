@@ -1,0 +1,38 @@
+from datetime import datetime
+
+from sqlalchemy import DateTime, String, func, true
+from sqlalchemy.orm import Mapped, mapped_column, validates
+
+from ..db.base import Base
+
+class User(Base):
+    """A ShopSphere account. Roles (customer / admin / staff) come in Episode 032."""
+
+    __tablename__ = "users"
+    
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # 254 = the longest valid email address. UNIQUE: one account per email.
+    email: Mapped[str] = mapped_column(String(254), unique=True)
+    full_name: Mapped[str] = mapped_column(String(120))
+    # Optional. UNIQUE still allows many NULLs (users without a mobile number).
+    mobile: Mapped[str | None] = mapped_column(String(15), unique=True)
+    # Only the hash. 255 leaves room for Argon2 settings and future algorithms.
+    password_hash: Mapped[str] = mapped_column(String(255))
+    # Block an account without deleting it (orders and history stay).
+    is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+    @validates("email")
+    def _normalize_email(self, key: str, value: str) -> str:
+        # "Nilesh@Gmail.com " and "nilesh@gmail.com" are the same person:
+        # store one form, so the UNIQUE constraint really protects us.
+        return value.strip().lower()
+
+    def __repr__(self) -> str:
+        # Never put password_hash in repr: it would end up in logs and tracebacks.
+        return f"User(id={self.id}, email={self.email!r})"
+
+
