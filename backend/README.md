@@ -526,4 +526,27 @@ A stored hash looks like `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>`: algorit
 
 Tests: 106 (new: `test_users.py`).
 
+## Episode 028 — Customer registration (version 0.15.0)
+
+`POST /api/v1/auth/register` creates a customer account. Login with JWT comes in Episode 029.
+
+| Case                                      | Status | Body                                  |
+| ----------------------------------------- | ------ | ------------------------------------- |
+| Account created                           | 201    | `UserRead` (no password, no hash)     |
+| Email already registered                  | 409    | `conflict`                            |
+| Mobile number already registered          | 409    | `conflict`                            |
+| Bad email, mobile, name or weak password  | 422    | `validation_error` with every problem |
+| Extra field such as `role` or `is_active` | 422    | `extra_forbidden`                     |
+
+- `app/schemas/user.py`: `UserCreate` with `EmailStr`, trimmed `full_name` (2–120), optional Indian mobile (`^[6-9]\d{9}$`) and `extra="forbid"`.
+- `app/core/passwords.py`: length first (8–128), a letter and a digit, not a common password, not your email or name. All problems are returned at once.
+- `user_service.register` checks email and mobile uniqueness, then hashes with Argon2id.
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/v1/auth/register -H "Content-Type: application/json" \
+  -d '{"email":"priya@example.com","full_name":"Priya Sharma","mobile":"9876543210","password":"mango river 2026"}'
+```
+
+Tests: 139 (new: `test_auth_register.py`).
+
 Return to the [project overview](../README.md).

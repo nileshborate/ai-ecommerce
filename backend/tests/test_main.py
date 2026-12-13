@@ -15,13 +15,13 @@ def test_health():
 def test_about():
     response = client.get("/about")
     assert response.status_code == 200
-    assert response.json()["api_version"] == "0.14.0"
+    assert response.json()["api_version"] == "0.15.0"
     assert response.json()["environment"] == "development"
 
 
 def test_routes_still_registered():
     paths = client.get("/openapi.json").json()["paths"]
-    assert {"/health", "/about", "/api/v1/products", "/api/v1/products/{product_id}"} <= set(paths)
+    assert {"/health", "/about", "/api/v1/products", "/api/v1/products/{product_id}", "/api/v1/auth/register"} <= set(paths)
 
 
 def test_database_health_ok(monkeypatch):

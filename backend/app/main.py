@@ -1,12 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
- 
+
 from .core.config import settings
 from .core.errors import register_error_handlers
 from .core.logging import setup_logging
 from .core.middleware import register_middleware
-from .routers import categories, product_images, products, system
- 
+from .routers import auth, categories, product_images, products, system
+
 setup_logging(settings.log_level, settings.log_format)
 
 app = FastAPI(
@@ -37,3 +37,4 @@ app.include_router(system.router)
 app.include_router(products.router, prefix=settings.api_prefix)
 app.include_router(product_images.router, prefix=settings.api_prefix)
 app.include_router(categories.router, prefix=settings.api_prefix)
+app.include_router(auth.router, prefix=settings.api_prefix)

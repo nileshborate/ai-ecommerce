@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ..core.security import hash_password, verify_and_update
 from ..models import User
 from ..repositories import user_repository as repo
+from ..schemas.user import UserCreate
 
 logger = logging.getLogger("shopsphere.users")
 
@@ -15,6 +16,8 @@ def create_user(db: Session, *, email: str, full_name: str, password: str, mobil
     """Create an account. The plain password lives only inside this function."""
     if repo.get_by_email(db, email) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
+    if mobile is not None and repo.get_by_mobile(db, mobile) is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mobile number already registered")
     user = repo.add(db, User(email=email, full_name=full_name, mobile=mobile, password_hash=hash_password(password)))
     try:
         db.commit()
@@ -26,6 +29,11 @@ def create_user(db: Session, *, email: str, full_name: str, password: str, mobil
     logger.info("User created: id=%s", user.id)   # id only: no email, never the password
     return user
 
+def register(db: Session, payload: UserCreate) -> User:
+    """Public sign-up. The schema already checked format and password rules;
+    here we check uniqueness and store the account."""
+    return create_user(db, email=payload.email, full_name=payload.full_name, password=payload.password, mobile=payload.mobile)
+    
 def authenticate(db: Session, email: str, password: str) -> User | None:
     """Return the user if email + password are right, else None.
 
