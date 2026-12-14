@@ -549,4 +549,25 @@ curl -X POST http://127.0.0.1:8000/api/v1/auth/register -H "Content-Type: applic
 
 Tests: 139 (new: `test_auth_register.py`).
 
+## Episode 029 — Login with JWT (version 0.16.0)
+
+| Endpoint                  | What it does                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/v1/auth/login` | Form fields `username` (your email) and `password` → `{"access_token", "token_type": "bearer", "expires_in": 900}` |
+| `GET /api/v1/auth/me`     | The logged-in user. Needs `Authorization: Bearer <token>`                                                          |
+
+- `app/core/security.py`: `create_access_token` and `decode_access_token` with [PyJWT](https://pyjwt.readthedocs.io/). HS256, 15 minutes, payload `sub` (user id), `type`, `iat`, `exp`. The payload is readable by anyone, so no secrets inside.
+- `app/core/deps.py`: `oauth2_scheme` (adds the Swagger **Authorize** button) and `get_current_user`, which returns 401 for a missing, invalid or expired token, or a blocked or deleted user.
+- Wrong email and wrong password give the same 401 `Invalid email or password`, and an unknown email still checks a dummy hash, so response time does not reveal which emails exist.
+- New settings in `.env`: `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`. With `ENVIRONMENT=production` the app refuses to start with the default or a short secret.
+
+```bash
+pip install pyjwt
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # paste into JWT_SECRET_KEY in backend/.env
+curl -X POST http://127.0.0.1:8000/api/v1/auth/login -d "username=priya@example.com&password=mango river 2026"
+curl http://127.0.0.1:8000/api/v1/auth/me -H "Authorization: Bearer <access_token>"
+```
+
+Tests: 159 (new: `test_auth_login.py`).
+
 Return to the [project overview](../README.md).

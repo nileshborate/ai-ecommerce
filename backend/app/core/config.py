@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
+from pydantic import model_validator
 # backend/ folder: app/core/config.py -> parents[2]
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables or backend/.env."""
 
     app_name: str = "ShopSphere API"
-    app_version: str = "0.15.0"
+    app_version: str = "0.16.0"
     app_description: str = "AI Ecommerce course — backend foundation"
     environment: str = "development"
     database_url: str = "postgresql+psycopg://shopsphere_user:change-me@localhost:5432/shopsphere"
@@ -24,6 +24,21 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
     log_level: str = "INFO"
     log_format: str = "text"   # "text" or "json"
+    # Episode 029: JWT login. The secret signs every token: whoever knows it can
+    # create tokens for ANY user. Real value only in backend/.env, never in git.
+    # Create one with:  python -c "import secrets; print(secrets.token_urlsafe(48))"
+    jwt_secret_key: str = "dev-only-change-me-in-env-file-0123456789"
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 15
+    
+    @model_validator(mode="after")
+    def safe_secret_in_production(self) -> "Settings":
+        # Fail at startup, not after a hacker found the default key.
+        if self.environment == "production" and (
+            self.jwt_secret_key.startswith("dev-only") or len(self.jwt_secret_key) < 32
+        ):
+            raise ValueError("Set a strong JWT_SECRET_KEY (32+ characters) in production")
+        return self
     
     model_config = SettingsConfigDict(
         env_file=BACKEND_DIR / ".env",

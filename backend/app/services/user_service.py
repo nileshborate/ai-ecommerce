@@ -5,7 +5,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from ..core.security import hash_password, verify_and_update
+from ..core.security import DUMMY_HASH, hash_password, verify_and_update, verify_password
 from ..models import User
 from ..repositories import user_repository as repo
 from ..schemas.user import UserCreate
@@ -41,7 +41,13 @@ def authenticate(db: Session, email: str, password: str) -> User | None:
     (bcrypt or old Argon2 settings), it is upgraded right here.
     """
     user = repo.get_by_email(db, email)
-    if user is None or not user.is_active:
+    if user is None:
+        # Still do one slow hash check: otherwise "unknown email" answers much
+        # faster than "wrong password", and an attacker can time it to find
+        # which emails are registered.
+        verify_password(password, DUMMY_HASH)
+        return None
+    if not user.is_active:
         return None
     valid, new_hash = verify_and_update(password, user.password_hash)
     if not valid:

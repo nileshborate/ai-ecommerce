@@ -4,10 +4,15 @@ Rule number one: a plain password is NEVER stored, logged or returned.
 We store only a slow, salted hash. To check a login we hash the typed
 password the same way and compare: the original can never be read back.
 """
+from datetime import datetime, timedelta, timezone
+
+import jwt
 from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
 from pwdlib.hashers.argon2 import Argon2Hasher
 from pwdlib.hashers.bcrypt import BcryptHasher
+
+from .config import settings
 
 # The FIRST hasher makes every NEW hash: Argon2id (memory-hard, winner of the
 # Password Hashing Competition). bcrypt is listed only so that old bcrypt hashes
@@ -39,3 +44,42 @@ def verify_and_update(plain: str, hashed: str) -> tuple[bool, str | None]:
         return password_hash.verify_and_update(plain, hashed)
     except UnknownHashError:
         return False, None
+
+# A real Argon2 hash of a random value. Used when the email does not exist, so a
+# wrong email takes as long as a wrong password (Episode 029, timing attacks).
+DUMMY_HASH = password_hash.hash("not-a-real-user-password")
+
+# ---------------- JWT access tokens (Episode 029) ----------------
+
+def create_access_token(user_id: int, expires_minutes: int | None = None) -> str:
+    """A signed token that says: "this is user <id>, valid until <exp>".
+
+    The payload is only Base64 encoded, NOT encrypted: anyone can read it.
+    So never put a password, email or other secret inside. The signature
+    makes it impossible to CHANGE without the secret key.
+    """
+    now = datetime.now(timezone.utc)
+    minutes = expires_minutes if expires_minutes is not None else settings.access_token_expire_minutes
+    payload = {
+        "sub": str(user_id),           # subject: who the token is about (must be a string)
+        "type": "access",              # refresh tokens come in Episode 030
+        "iat": now,                    # issued at
+        "exp": now + timedelta(minutes=minutes),   # expires at
+    }
+    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+
+def decode_access_token(token: str) -> dict:
+    """Check signature and expiry and return the payload.
+
+    Raises jwt.ExpiredSignatureError or jwt.InvalidTokenError.
+    algorithms=[...] is a whitelist: a token that says "alg": "none" is rejected.
+    """
+    payload = jwt.decode(
+        token,
+        settings.jwt_secret_key,
+        algorithms=[settings.jwt_algorithm],
+        options={"require": ["exp", "iat", "sub"]},
+    )
+    if payload.get("type") != "access":
+        raise jwt.InvalidTokenError("Not an access token")
+    return payload
