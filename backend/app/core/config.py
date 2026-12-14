@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables or backend/.env."""
 
     app_name: str = "ShopSphere API"
-    app_version: str = "0.16.0"
+    app_version: str = "0.17.0"
     app_description: str = "AI Ecommerce course — backend foundation"
     environment: str = "development"
     database_url: str = "postgresql+psycopg://shopsphere_user:change-me@localhost:5432/shopsphere"
@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     jwt_secret_key: str = "dev-only-change-me-in-env-file-0123456789"
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
+    # Episode 030: a refresh token keeps the user logged in for a week.
+    refresh_token_expire_days: int = 7
     
     @model_validator(mode="after")
     def safe_secret_in_production(self) -> "Settings":

@@ -13,6 +13,9 @@ app = FastAPI(
     title=settings.app_name,
     description=settings.app_description,
     version=settings.app_version,
+    # Episode 030: Swagger remembers the Authorize token after a page refresh
+    # (it is kept in the browser's localStorage; fine for local development).
+    swagger_ui_parameters={"persistAuthorization": True},
 )
 
 register_error_handlers(app)

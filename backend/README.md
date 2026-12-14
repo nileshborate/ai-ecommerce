@@ -570,4 +570,21 @@ curl http://127.0.0.1:8000/api/v1/auth/me -H "Authorization: Bearer <access_toke
 
 Tests: 159 (new: `test_auth_login.py`).
 
+## Episode 030 — Refresh tokens & logout (version 0.17.0)
+
+| Endpoint                       | What it does                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/auth/login`      | Now returns `access_token` (15 minutes) **and** `refresh_token` (7 days)                                             |
+| `POST /api/v1/auth/refresh`    | `{"refresh_token": "..."}` → a NEW access token and a NEW refresh token. The old refresh token is used up (rotation) |
+| `POST /api/v1/auth/logout`     | `{"refresh_token": "..."}` → 204. This device's refresh token stops working                                          |
+| `POST /api/v1/auth/logout-all` | Needs `Authorization: Bearer`. 204. Every device of this user is logged out                                          |
+
+- `refresh_tokens` table: `user_id`, `token_hash` (SHA-256, never the raw token), `family_id`, `expires_at`, `revoked_at`.
+- **Reuse detection:** if a used or logged-out refresh token comes back, the whole family (that login) is revoked and the user must log in again.
+- The access token cannot be revoked: after logout it still works until it expires (max 15 minutes). That is why it is short.
+- Swagger keeps the Authorize token after a page refresh (`persistAuthorization`).
+- New setting: `REFRESH_TOKEN_EXPIRE_DAYS=7`. Migration: `create refresh tokens table`.
+
+Tests: 180 (new: `test_auth_refresh.py`).
+
 Return to the [project overview](../README.md).

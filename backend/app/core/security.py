@@ -7,6 +7,8 @@ password the same way and compare: the original can never be read back.
 from datetime import datetime, timedelta, timezone
 
 import jwt
+import hashlib
+import secrets
 from pwdlib import PasswordHash
 from pwdlib.exceptions import UnknownHashError
 from pwdlib.hashers.argon2 import Argon2Hasher
@@ -83,3 +85,13 @@ def decode_access_token(token: str) -> dict:
     if payload.get("type") != "access":
         raise jwt.InvalidTokenError("Not an access token")
     return payload
+
+def new_refresh_token() -> str:
+    """A random, opaque refresh token: 64 characters, no data inside.
+    Unlike the JWT, it means nothing without our database."""
+    return secrets.token_urlsafe(48)
+
+def hash_refresh_token(token: str) -> str:
+    """SHA-256 is fine HERE (not for passwords): the token is 48 random bytes,
+    so there is nothing to guess, and a fast hash lets us look it up quickly."""
+    return hashlib.sha256(token.encode()).hexdigest()

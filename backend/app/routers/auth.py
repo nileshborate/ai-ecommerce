@@ -1,17 +1,15 @@
 from typing import Annotated
-
+ 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
-
-from ..core.config import settings
+ 
 from ..core.deps import AUTH_HEADERS, get_current_user
-from ..core.security import create_access_token
 from ..db.session import get_db
 from ..models import User
-from ..schemas.auth import Token
+from ..schemas.auth import RefreshRequest, Token
 from ..schemas.user import UserCreate, UserRead
-from ..services import user_service
+from ..services import auth_service, user_service
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -36,12 +34,26 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: Session = D
     if user is None:
         # One message for wrong email AND wrong password: no hint for attackers.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password", headers=AUTH_HEADERS)
-    return Token(
-        access_token=create_access_token(user.id),
-        expires_in=settings.access_token_expire_minutes * 60,
-    )
+    return auth_service.issue_tokens(db, user)
 
 @router.get("/me", response_model=UserRead, responses={401: {"description": "Missing, invalid or expired token"}})
 def read_me(current_user: Annotated[User, Depends(get_current_user)]):
     """The logged-in user. Our first protected endpoint."""
     return current_user
+
+@router.post("/refresh", response_model=Token, responses={401: {"description": "Invalid, expired or reused refresh token"}})
+def refresh(payload: RefreshRequest, db: Session = Depends(get_db)):
+    """Swap a refresh token for a NEW access token AND a new refresh token.
+    The old refresh token cannot be used again (rotation)."""
+    return auth_service.refresh(db, payload.refresh_token)
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(payload: RefreshRequest, db: Session = Depends(get_db)):
+    """Log out this device: its refresh token stops working.
+    The access token still works until it expires (max 15 minutes)."""
+    auth_service.logout(db, payload.refresh_token)
+
+@router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT,responses={401: {"description": "Missing, invalid or expired token"}})
+def logout_all(current_user: Annotated[User, Depends(get_current_user)], db: Session = Depends(get_db)):
+    """Log out everywhere: every refresh token of this user stops working."""
+    auth_service.logout_all(db, current_user)
