@@ -8,11 +8,13 @@ from sqlalchemy.orm import Session
 
 from ..core.config import settings
 from ..core.deps import AUTH_HEADERS
-from ..core.security import create_access_token, hash_refresh_token, new_refresh_token
 from ..models import RefreshToken, User
 from ..repositories import refresh_token_repository as repo
 from ..repositories import user_repository
 from ..schemas.auth import Token
+from ..schemas.user import ChangePassword
+from ..core.passwords import password_problems
+from ..core.security import create_access_token, hash_password, hash_refresh_token, new_refresh_token, verify_password
 
 logger = logging.getLogger("shopsphere.auth")
 
@@ -78,3 +80,27 @@ def logout_all(db: Session, user: User) -> None:
     repo.revoke_all_for_user(db, user.id, _now())
     db.commit()
     logger.info("All sessions revoked: user_id=%s", user.id)
+    
+
+def change_password(db: Session, user: User, payload: ChangePassword) -> Token:
+    """Change the password and end every other session (Episode 031).
+    1. The CURRENT password must be right: a stolen access token alone(an unlocked laptop, a leaked token) cannot take over the account.
+    2. Store the new hash and the time of the change: older access tokensnow fail in get_current_user.
+    3. Revoke ALL refresh tokens: every other device must log in again.
+    4. Give THIS device a fresh pair, so the user is not thrown out.
+    """
+    if not verify_password(payload.current_password, user.password_hash):
+        # 400, not 401: the token is fine, the typed password is wrong.
+        # A 401 would make the frontend think the session expired.
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Current password is incorrect")
+    problems = password_problems(payload.new_password, email=user.email, full_name=user.full_name)
+    if problems:
+        raise HTTPException(422, "Password needs: " + ", ".join(problems))
+
+    now = _now()
+    user.password_hash = hash_password(payload.new_password)
+    user.password_changed_at = now
+    repo.revoke_all_for_user(db, user.id, now)
+    db.commit()
+    logger.info("Password changed, all sessions revoked: user_id=%s", user.id)
+    return issue_tokens(db, user)          # a new login family for this device

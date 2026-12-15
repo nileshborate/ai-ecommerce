@@ -1,14 +1,14 @@
 from typing import Annotated
- 
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
- 
+
 from ..core.deps import AUTH_HEADERS, get_current_user
 from ..db.session import get_db
 from ..models import User
 from ..schemas.auth import RefreshRequest, Token
-from ..schemas.user import UserCreate, UserRead
+from ..schemas.user import ChangePassword, UserCreate, UserRead, UserUpdate
 from ..services import auth_service, user_service
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
@@ -57,3 +57,15 @@ def logout(payload: RefreshRequest, db: Session = Depends(get_db)):
 def logout_all(current_user: Annotated[User, Depends(get_current_user)], db: Session = Depends(get_db)):
     """Log out everywhere: every refresh token of this user stops working."""
     auth_service.logout_all(db, current_user)
+    
+
+@router.patch("/me", response_model=UserRead, responses={401: {"description": "Missing, invalid or expired token"}, 409: {"description": "Mobile number already registered"}})
+def update_me(payload: UserUpdate, current_user: Annotated[User, Depends(get_current_user)], db: Session = Depends(get_db)):
+    """Edit my profile: full name and/or mobile. Send only what changes."""
+    return user_service.update_profile(db, current_user, payload)
+
+@router.post("/change-password", response_model=Token, responses={400: {"description": "Current password is incorrect"},401: {"description": "Missing, invalid or expired token"}, 422: {"description": "Weak or unchanged new password"}})
+def change_password(payload: ChangePassword, current_user: Annotated[User, Depends(get_current_user)],db: Session = Depends(get_db)):
+    """Change my password. All other devices are logged out;
+    this device gets a new access + refresh token."""
+    return auth_service.change_password(db, current_user, payload)

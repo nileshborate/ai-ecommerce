@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from ..core.security import DUMMY_HASH, hash_password, verify_and_update, verify_password
 from ..models import User
 from ..repositories import user_repository as repo
-from ..schemas.user import UserCreate
+from ..schemas.user import UserCreate, UserUpdate
 
 logger = logging.getLogger("shopsphere.users")
 
@@ -57,4 +57,25 @@ def authenticate(db: Session, email: str, password: str) -> User | None:
         logger.info("Password hash upgraded: id=%s", user.id)
     user.last_login_at = datetime.now(timezone.utc)
     db.commit()
+    return user
+
+def update_profile(db: Session, user: User, payload: UserUpdate) -> User:
+    """Change name and/or mobile of the logged-in user (Episode 031).
+    exclude_unset=True: only the fields the client really SENT. A field that
+    was left out keeps its value; "mobile": null removes the mobile number.
+    """
+    changes = payload.model_dump(exclude_unset=True)
+    new_mobile = changes.get("mobile")
+    if new_mobile is not None and new_mobile != user.mobile:
+        if repo.get_by_mobile(db, new_mobile) is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mobile number already registered")
+    for field, value in changes.items():
+        setattr(user, field, value)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mobile number already registered")
+    db.refresh(user)
+    logger.info("Profile updated: id=%s fields=%s", user.id, sorted(changes))   # field NAMES only
     return user

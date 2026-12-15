@@ -587,4 +587,20 @@ Tests: 159 (new: `test_auth_login.py`).
 
 Tests: 180 (new: `test_auth_refresh.py`).
 
+## Episode 031 — Change password & edit profile (version 0.18.0)
+
+| Endpoint                            | What it does                                                                                                                                                                            |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PATCH /api/v1/auth/me`             | Needs `Authorization: Bearer`. `{"full_name": "...", "mobile": "..."}`: send only what changes. `"mobile": null` removes the mobile. Any other field (`is_active`, `email`, ...) is 422 |
+| `POST /api/v1/auth/change-password` | Needs `Authorization: Bearer`. `{"current_password": "...", "new_password": "..."}` → a new token pair for this device                                                                  |
+
+- Wrong current password: **400** (not 401: the token is fine).
+- After a password change: every refresh token is revoked, and access tokens issued before the change get 401 `Password changed, please log in again` at once.
+- New column `users.password_changed_at`. Migration: `add password changed at to users`.
+- Fixed from Episode 030: the leaked JWT key was rotated; `.env.example` has `JWT_SECRET_KEY=change-me` again, and a test checks it.
+
+> **A secret pushed to GitHub is burned.** Deleting it in a new commit is not enough: it stays in the git history. Make a new secret, put it only in `backend/.env`, and the old one becomes useless.
+
+Tests: 207 (new: `test_auth_account.py`).
+
 Return to the [project overview](../README.md).

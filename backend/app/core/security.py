@@ -65,7 +65,9 @@ def create_access_token(user_id: int, expires_minutes: int | None = None) -> str
     payload = {
         "sub": str(user_id),           # subject: who the token is about (must be a string)
         "type": "access",              # refresh tokens come in Episode 030
-        "iat": now,                    # issued at
+        # issued at. Episode 031: with microseconds (a float, still valid JWT), so a
+        # token made in the SAME second as a password change can be told apart.
+        "iat": now.timestamp(),
         "exp": now + timedelta(minutes=minutes),   # expires at
     }
     return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
