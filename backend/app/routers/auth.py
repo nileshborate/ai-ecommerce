@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from ..core.deps import AUTH_HEADERS, get_current_user
 from ..db.session import get_db
 from ..models import User
-from ..schemas.auth import RefreshRequest, Token
+from ..schemas.auth import ForgotPassword, Message, RefreshRequest, ResetPassword, Token
 from ..schemas.user import ChangePassword, UserCreate, UserRead, UserUpdate
-from ..services import auth_service, user_service
+from ..services import auth_service, password_reset_service, user_service
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -69,3 +69,16 @@ def change_password(payload: ChangePassword, current_user: Annotated[User, Depen
     """Change my password. All other devices are logged out;
     this device gets a new access + refresh token."""
     return auth_service.change_password(db, current_user, payload)
+
+@router.post("/forgot-password", response_model=Message, status_code=status.HTTP_202_ACCEPTED)
+def forgot_password(payload: ForgotPassword, db: Session = Depends(get_db)):
+    """Email a one-time reset link. The answer is ALWAYS the same,
+    so nobody can use this endpoint to check who has an account."""
+    password_reset_service.request_reset(db, payload.email)
+    return {"message": password_reset_service.FORGOT_MESSAGE}
+
+@router.post("/reset-password", response_model=Message,responses={400: {"description": "Invalid or expired reset link"},422: {"description": "Weak new password"}})
+def reset_password(payload: ResetPassword, db: Session = Depends(get_db)):
+    """Set a new password with the token from the email. Logs out every device."""
+    password_reset_service.reset_password(db, payload.token, payload.new_password)
+    return {"message": "Password has been reset. Please log in with the new password."}

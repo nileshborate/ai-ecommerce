@@ -629,4 +629,30 @@ python -m backend.app.db.create_user --email admin@example.com --name "Store Adm
 
 Tests: 230 (new: `test_admin_roles.py`).
 
+## Episode 033 — Forgot password & reset link (version 0.20.0)
+
+| Endpoint                            | What it does                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/auth/forgot-password` | `{"email": "..."}` → **202**, always the same message. A one-time link is emailed if the account exists |
+| `POST /api/v1/auth/reset-password`  | `{"token": "...", "new_password": "..."}` → 200. Bad, used or expired link: **400**                     |
+
+- The link works **once** and expires after `PASSWORD_RESET_EXPIRE_MINUTES` (30). A new request kills older links.
+- Only a SHA-256 hash of the token is stored (`password_reset_tokens` table).
+- After a reset: every refresh token is revoked and old access tokens get 401.
+- Development: the email is printed in the server terminal (`DEV EMAIL ...`). A real email provider comes in the deployment phase.
+
+### One version for the whole app
+
+The version lives **only** in `backend/VERSION`. Bump it once per episode (repository root):
+
+```bash
+python -m backend.app.core.version bump          # 0.19.0 -> 0.20.0
+python -m backend.app.core.version bump patch    # 0.20.0 -> 0.20.1
+python -m backend.app.core.version               # print the current version
+```
+
+`APP_VERSION` is no longer read from `.env`.
+
+Tests: 252 (new: `test_password_reset.py`, `test_version.py`; `test_migrations.py` restored).
+
 Return to the [project overview](../README.md).

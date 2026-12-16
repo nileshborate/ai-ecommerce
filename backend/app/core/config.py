@@ -1,7 +1,10 @@
 from pathlib import Path
 
-from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from .version import read_version
+
 # backend/ folder: app/core/config.py -> parents[2]
 BACKEND_DIR = Path(__file__).resolve().parents[2]
 
@@ -10,7 +13,6 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables or backend/.env."""
 
     app_name: str = "ShopSphere API"
-    app_version: str = "0.19.0"
     app_description: str = "AI Ecommerce course — backend foundation"
     environment: str = "development"
     database_url: str = "postgresql+psycopg://shopsphere_user:change-me@localhost:5432/shopsphere"
@@ -32,6 +34,16 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 15
     # Episode 030: a refresh token keeps the user logged in for a week.
     refresh_token_expire_days: int = 7
+    
+    # Episode 033: forgot password. The reset link points to the React page.
+    frontend_url: str = "http://localhost:5173"
+    password_reset_expire_minutes: int = 30
+    
+    @property
+    def app_version(self) -> str:
+        # Episode 033: NOT a setting any more. The one source is backend/VERSION,
+        # so .env, .env.example and the tests never need a version change again.
+        return read_version()
     
     @model_validator(mode="after")
     def safe_secret_in_production(self) -> "Settings":

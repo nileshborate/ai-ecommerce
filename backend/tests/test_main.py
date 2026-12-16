@@ -2,7 +2,7 @@ import pytest
 from fastapi.testclient import TestClient
 from backend.app.db import session
 from backend.app.main import app
-
+from backend.app.core.version import read_version
 client = TestClient(app)
 
 
@@ -15,13 +15,13 @@ def test_health():
 def test_about():
     response = client.get("/about")
     assert response.status_code == 200
-    assert response.json()["api_version"] == "0.19.0"
+    assert response.json()["api_version"] == read_version()   # Episode 033: no hard-coded number
     assert response.json()["environment"] == "development"
 
 
 def test_routes_still_registered():
     paths = client.get("/openapi.json").json()["paths"]
-    assert {"/health", "/about", "/api/v1/products", "/api/v1/products/{product_id}", "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/me", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/logout-all", "/api/v1/auth/change-password"} <= set(paths)
+    assert {"/health", "/about", "/api/v1/products", "/api/v1/products/{product_id}", "/api/v1/auth/register", "/api/v1/auth/login", "/api/v1/auth/me", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/v1/auth/logout-all", "/api/v1/auth/change-password","/api/v1/auth/forgot-password", "/api/v1/auth/reset-password"} <= set(paths)
     assert "/products" not in paths   # business endpoints only under /api/v1
 
 

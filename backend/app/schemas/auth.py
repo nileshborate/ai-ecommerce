@@ -1,4 +1,6 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+
+from ..core.passwords import MAX_LENGTH, password_problems
 
 
 class Token(BaseModel):
@@ -18,3 +20,29 @@ class RefreshRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     refresh_token: str = Field(min_length=20, max_length=200)
+
+class ForgotPassword(BaseModel):
+    """Body for POST /auth/forgot-password (Episode 033)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email: EmailStr
+
+class ResetPassword(BaseModel):
+    """Body for POST /auth/reset-password: the token from the email + a new password."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(min_length=20, max_length=200)
+    new_password: str = Field(max_length=MAX_LENGTH, json_schema_extra={"format": "password"})
+
+    @field_validator("new_password")
+    @classmethod
+    def strong(cls, value: str) -> str:
+        problems = password_problems(value)      # email + name are checked in the service
+        if problems:
+            raise ValueError("Password needs: " + ", ".join(problems))
+        return value
+
+class Message(BaseModel):
+    message: str
