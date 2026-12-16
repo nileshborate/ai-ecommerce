@@ -6,19 +6,19 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..core.security import DUMMY_HASH, hash_password, verify_and_update, verify_password
-from ..models import User
+from ..models import Role, User
 from ..repositories import user_repository as repo
 from ..schemas.user import UserCreate, UserUpdate
 
 logger = logging.getLogger("shopsphere.users")
 
-def create_user(db: Session, *, email: str, full_name: str, password: str, mobile: str | None = None) -> User:
+def create_user(db: Session, *, email: str, full_name: str, password: str, mobile: str | None = None,role: Role = Role.CUSTOMER) -> User:
     """Create an account. The plain password lives only inside this function."""
     if repo.get_by_email(db, email) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
     if mobile is not None and repo.get_by_mobile(db, mobile) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mobile number already registered")
-    user = repo.add(db, User(email=email, full_name=full_name, mobile=mobile, password_hash=hash_password(password)))
+    user = repo.add(db, User(email=email, full_name=full_name, mobile=mobile, role=role,password_hash=hash_password(password)))
     try:
         db.commit()
     except IntegrityError:
@@ -26,7 +26,7 @@ def create_user(db: Session, *, email: str, full_name: str, password: str, mobil
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email or mobile already registered")
     db.refresh(user)
-    logger.info("User created: id=%s", user.id)   # id only: no email, never the password
+    logger.info("User created: id=%s role=%s", user.id, user.role)   # id only: no email, never the password
     return user
 
 def register(db: Session, payload: UserCreate) -> User:
@@ -78,4 +78,19 @@ def update_profile(db: Session, user: User, payload: UserUpdate) -> User:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mobile number already registered")
     db.refresh(user)
     logger.info("Profile updated: id=%s fields=%s", user.id, sorted(changes))   # field NAMES only
+    return user
+
+def set_role(db: Session, email: str, role: Role) -> User:
+    """Make a user admin or customer again (Episode 032).
+
+    Only called from the terminal (backend/app/db/set_role.py), never from
+    the public API: whoever can run commands on the server is trusted.
+    """
+    user = repo.get_by_email(db, email.strip().lower())
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
+    user.role = role
+    db.commit()
+    db.refresh(user)
+    logger.warning("Role changed: id=%s role=%s", user.id, user.role)   # WARNING: worth noticing in logs
     return user

@@ -17,6 +17,7 @@ class UserRead(BaseModel):
     full_name: str
     mobile: str | None
     is_active: bool
+    role: str   # Episode 032: "customer" or "admin" (read-only for the user)
     created_at: datetime
     
 FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]

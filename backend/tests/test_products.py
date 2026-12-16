@@ -7,6 +7,14 @@ from backend.app.models import Category, Product
 from backend.app.services import product_service
 
 
+# Episode 032: catalog writes need an admin, so in this file every request is
+# sent as an admin. (A fixture can override another one with the same name.)
+@pytest.fixture()
+def client(client, admin_headers):
+    client.headers.update(admin_headers)
+    return client
+
+
 @pytest.fixture()
 def seed(db):
     """Two categories and three products, like our demo data."""

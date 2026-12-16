@@ -18,7 +18,9 @@ from backend.app.core.config import settings
 from backend.app.db.base import Base
 from backend.app.db.session import get_db
 from backend.app.main import app
-
+from backend.app.core.security import create_access_token
+from backend.app.models import Role
+from backend.app.services.user_service import create_user
 
 TEST_URL = settings.test_database_url
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
@@ -82,3 +84,18 @@ def client(db):
     #yield TestClient(app)
     yield TestClient(app, base_url=f"http://testserver{settings.api_prefix}")
     app.dependency_overrides.clear()
+
+@pytest.fixture()
+def admin_headers(db):
+    """Authorization header of a fresh admin user (Episode 032)."""
+    admin = create_user(db, email="admin@example.com", full_name="Store Admin",
+                        password="admin pass 2026", role=Role.ADMIN)
+    return {"Authorization": f"Bearer {create_access_token(admin.id)}"}
+
+@pytest.fixture()
+def admin_client(client, admin_headers):
+    """A client logged in as an admin: catalog write endpoints need one."""
+    client.headers.update(admin_headers)
+    return client
+
+

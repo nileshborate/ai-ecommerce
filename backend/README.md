@@ -603,4 +603,30 @@ Tests: 180 (new: `test_auth_refresh.py`).
 
 Tests: 207 (new: `test_auth_account.py`).
 
+## Episode 032 — Admin roles & protected routes (version 0.19.0)
+
+Every user has a `role`: `customer` (default for every sign-up) or `admin`.
+
+| Who           | Catalog reads (GET) | Catalog writes (POST / PUT / PATCH / DELETE) |
+| ------------- | ------------------- | -------------------------------------------- |
+| Not logged in | 200                 | **401** Not authenticated                    |
+| Customer      | 200                 | **403** Admin access required                |
+| Admin         | 200                 | allowed                                      |
+
+Admin-only: products (create, replace, patch, delete), categories (create, move), product images (add, set main, delete).
+
+Make the first admin from the terminal (repository root):
+
+```bash
+python -m backend.app.db.set_role --email priya@example.com --role admin
+python -m backend.app.db.set_role --email priya@example.com --role customer
+python -m backend.app.db.create_user --email admin@example.com --name "Store Admin" --admin
+```
+
+- The role is read from the database on every request, so a demoted admin is stopped at once.
+- Nobody can choose a role through the API: `role` in `/auth/register` or `PATCH /auth/me` is 422.
+- New column `users.role`. Migration: `add role to users`.
+
+Tests: 230 (new: `test_admin_roles.py`).
+
 Return to the [project overview](../README.md).

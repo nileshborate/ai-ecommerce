@@ -1,11 +1,15 @@
 """Reusable FastAPI dependencies (Episode 029)."""
+import logging
+from datetime import timezone
+from typing import Annotated
+
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
- 
+
 from ..db.session import get_db
-from ..models import User
+from ..models import Role, User
 from ..repositories import user_repository
 from .config import settings
 from .security import decode_access_token
@@ -17,6 +21,8 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.api_prefix}/auth/login
 # 401 must say which auth scheme to use (HTTP standard): WWW-Authenticate: Bearer
 AUTH_HEADERS = {"WWW-Authenticate": "Bearer"}
 
+logger = logging.getLogger("shopsphere.auth")
+
 def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
     """Turn the token into the logged-in User, or stop the request with 401."""
     try:
@@ -25,12 +31,12 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Token expired", headers=AUTH_HEADERS)
     except jwt.InvalidTokenError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Could not validate credentials", headers=AUTH_HEADERS)
- 
+
     user = user_repository.get(db, int(payload["sub"]))
     # The token can outlive the account: deleted or blocked users are rejected here.
     if user is None or not user.is_active:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Could not validate credentials", headers=AUTH_HEADERS)
- 
+
     # Episode 031: after a password change, older access tokens stop working at once
     # (not 15 minutes later).
     if user.password_changed_at is not None:
@@ -39,3 +45,21 @@ def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(
         if payload["iat"] < changed.timestamp():
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Password changed, please log in again", headers=AUTH_HEADERS)
     return user
+
+def require_admin(current_user: Annotated[User, Depends(get_current_user)]) -> User:
+    """Only admins pass (Episode 032).
+
+    It builds on get_current_user, so every login check runs first: no / bad / expired token -> 401 (who are you?) logged in, but not admin -> 403 (I know you, but you may not)
+    The role is read from the database on every request, so a demoted
+    admin is stopped at once, even with a token that is still valid.
+    """
+    if current_user.role != Role.ADMIN:
+        logger.warning("Admin access denied: user_id=%s", current_user.id)
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
+    return current_user
+
+# Put on every write endpoint of the catalog: @router.post(..., **ADMIN_ONLY)
+ADMIN_ONLY = {
+    "dependencies": [Depends(require_admin)],
+    "responses": {401: {"description": "Missing, invalid or expired token"}, 403: {"description": "Admin access required"}},
+}

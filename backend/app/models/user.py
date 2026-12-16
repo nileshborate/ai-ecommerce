@@ -1,10 +1,17 @@
 from datetime import datetime
+from enum import StrEnum
 
 from sqlalchemy import DateTime, String, func, true
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from ..db.base import Base
 
+class Role(StrEnum):
+    """Who may do what (Episode 032). A StrEnum IS a str: Role.ADMIN == "admin"."""
+
+    CUSTOMER = "customer"   # every sign-up: shop, cart, orders
+    ADMIN = "admin"         # manages products, categories and images
+    
 class User(Base):
     """A ShopSphere account. Roles (customer / admin / staff) come in Episode 032."""
 
@@ -20,6 +27,9 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     # Block an account without deleting it (orders and history stay).
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
+    # Episode 032. Stored in the DATABASE (not trusted from the token):
+    # a demoted admin loses access on the very next request.
+    role: Mapped[str] = mapped_column(String(20), default=Role.CUSTOMER, server_default=Role.CUSTOMER.value)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -32,6 +42,11 @@ class User(Base):
         # store one form, so the UNIQUE constraint really protects us.
         return value.strip().lower()
 
+    @validates("role")
+    def _check_role(self, key: str, value: str) -> str:
+        # A typo like "admn" must fail loudly, not create a strange new role.
+        return Role(value).value
+    
     def __repr__(self) -> str:
         # Never put password_hash in repr: it would end up in logs and tracebacks.
         return f"User(id={self.id}, email={self.email!r})"

@@ -5,6 +5,6 @@ from .category import Category
 from .product import Product
 from .product_image import ProductImage
 from .refresh_token import RefreshToken
-from .user import User
+from .user import Role,User
 
-__all__ = ["Category", "Product","ProductImage","RefreshToken","User"]
+__all__ = ["Category", "Product","ProductImage","RefreshToken","Role","User"]
