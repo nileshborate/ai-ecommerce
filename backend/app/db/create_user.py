@@ -6,9 +6,7 @@ The password is asked with getpass: hidden while typing, never in shell history.
 """
 import argparse
 from getpass import getpass
-
 from fastapi import HTTPException
-
 from ..models import Role
 from ..services.user_service import create_user
 from .session import SessionLocal
@@ -27,11 +25,10 @@ def main() -> None:
 
     with SessionLocal() as db:
         try:
-            user = create_user(db, email=args.email, full_name=args.name, password=password, mobile=args.mobile,role=Role.ADMIN if args.admin else Role.CUSTOMER)
+            user = create_user(db, email=args.email, full_name=args.name, password=password, mobile=args.mobile,role=Role.ADMIN if args.admin else Role.CUSTOMER,verified=True)   # Episode 034: made by us in the terminal = trusted
         except HTTPException as exc:
             raise SystemExit(exc.detail)
     print(f"User created: id={user.id} email={user.email} role={user.role}")
-
 
 if __name__ == "__main__":
     main()

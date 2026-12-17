@@ -30,6 +30,8 @@ class User(Base):
     # Episode 032. Stored in the DATABASE (not trusted from the token):
     # a demoted admin loses access on the very next request.
     role: Mapped[str] = mapped_column(String(20), default=Role.CUSTOMER, server_default=Role.CUSTOMER.value)
+    # Episode 034: set when the customer clicks the link in the verification email.
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

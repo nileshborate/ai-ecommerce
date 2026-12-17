@@ -655,4 +655,19 @@ python -m backend.app.core.version               # print the current version
 
 Tests: 252 (new: `test_password_reset.py`, `test_version.py`; `test_migrations.py` restored).
 
+## Episode 034 — Email verification (version 0.21.0)
+
+| Endpoint                                | What it does                                                                                           |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `POST /api/v1/auth/register`            | Now also emails a verification link (`DEV EMAIL` in the terminal)                                      |
+| `POST /api/v1/auth/verify-email`        | `{"token": "..."}` → 200 with the user, `email_verified_at` filled. Bad, used or expired link: **400** |
+| `POST /api/v1/auth/resend-verification` | Needs `Authorization: Bearer`. New link, older links die → **202**                                     |
+
+- New column `users.email_verified_at` (`null` = not verified). Accounts that existed before this episode count as verified (set in the migration).
+- New table `email_verification_tokens`: SHA-256 hash only, **24 hours**, one use. Separate from the reset links, so one can never be used as the other.
+- Unverified customers can still log in and browse. `require_verified_email` (403) will protect checkout later.
+- A successful password reset also verifies the email. Accounts made with `create_user.py` are verified.
+
+Tests: 268 (new: `test_email_verification.py`).
+
 Return to the [project overview](../README.md).

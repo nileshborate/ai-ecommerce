@@ -37,6 +37,7 @@ def test_upgrade_and_downgrade(tmp_path):
     assert "parent_id" in columns(engine, "categories")
     assert "password_changed_at" in columns(engine, "users")   # Episode 031
     assert "role" in columns(engine, "users")                  # Episode 032
+    assert "email_verified_at" in columns(engine, "users")     # Episode 034
 
     command.downgrade(config, "base")
     assert set(inspect(engine).get_table_names()) == {"alembic_version"}

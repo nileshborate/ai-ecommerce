@@ -46,3 +46,8 @@ class ResetPassword(BaseModel):
 
 class Message(BaseModel):
     message: str
+
+class VerifyEmail(BaseModel):
+    """Body for POST /auth/verify-email: the token from the email (Episode 034)."""
+    model_config = ConfigDict(extra="forbid")
+    token: str = Field(min_length=20, max_length=200)

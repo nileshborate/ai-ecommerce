@@ -38,6 +38,7 @@ class Settings(BaseSettings):
     # Episode 033: forgot password. The reset link points to the React page.
     frontend_url: str = "http://localhost:5173"
     password_reset_expire_minutes: int = 30
+    email_verify_expire_hours: int = 24      # Episode 034: longer than a reset link
     
     @property
     def app_version(self) -> str:

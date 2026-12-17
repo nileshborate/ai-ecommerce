@@ -7,5 +7,6 @@ from .product_image import ProductImage
 from .refresh_token import RefreshToken
 from .user import Role,User
 from .password_reset_token import PasswordResetToken
+from .email_verification_token import EmailVerificationToken
 
-__all__ = ["Category", "PasswordResetToken","Product","ProductImage","RefreshToken","Role","User"]
+__all__ = ["Category", "EmailVerificationToken","PasswordResetToken","Product","ProductImage","RefreshToken","Role","User"]

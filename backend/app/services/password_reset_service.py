@@ -69,6 +69,8 @@ def reset_password(db: Session, token: str, new_password: str) -> None:
     row.used_at = now                                    # one-time: the link is dead now
     user.password_hash = hash_password(new_password)
     user.password_changed_at = now                       # old access tokens -> 401 (EP031)
+    if user.email_verified_at is None:
+        user.email_verified_at = now                # Episode 034: the link proved the email too
     refresh_token_repository.revoke_all_for_user(db, user.id, now)   # every device logged out
     db.commit()
     logger.info("Password reset done, all sessions revoked: user_id=%s", user.id)

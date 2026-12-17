@@ -12,13 +12,15 @@ from ..schemas.user import UserCreate, UserUpdate
 
 logger = logging.getLogger("shopsphere.users")
 
-def create_user(db: Session, *, email: str, full_name: str, password: str, mobile: str | None = None,role: Role = Role.CUSTOMER) -> User:
+def create_user(db: Session, *, email: str, full_name: str, password: str, mobile: str | None = None,role: Role = Role.CUSTOMER, verified: bool = False) -> User:
     """Create an account. The plain password lives only inside this function."""
     if repo.get_by_email(db, email) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email already registered")
     if mobile is not None and repo.get_by_mobile(db, mobile) is not None:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Mobile number already registered")
-    user = repo.add(db, User(email=email, full_name=full_name, mobile=mobile, role=role,password_hash=hash_password(password)))
+    user = repo.add(db, User(email=email, full_name=full_name, mobile=mobile, role=role,password_hash=hash_password(password),
+    # Episode 034: accounts made in the terminal are trusted = verified
+    email_verified_at=datetime.now(timezone.utc) if verified else None))
     try:
         db.commit()
     except IntegrityError:

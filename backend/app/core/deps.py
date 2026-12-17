@@ -63,3 +63,13 @@ ADMIN_ONLY = {
     "dependencies": [Depends(require_admin)],
     "responses": {401: {"description": "Missing, invalid or expired token"}, 403: {"description": "Admin access required"}},
 }
+
+def require_verified_email(current_user: Annotated[User, Depends(get_current_user)]) -> User:
+    """Logged in AND email verified (Episode 034).
+    Unverified customers may log in, browse and fill a cart. Things that
+    need a real, reachable email (placing an order, in a later episode)
+    will use this dependency.
+    """
+    if current_user.email_verified_at is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Please verify your email first")
+    return current_user
