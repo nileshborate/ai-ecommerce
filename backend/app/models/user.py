@@ -24,7 +24,8 @@ class User(Base):
     # Optional. UNIQUE still allows many NULLs (users without a mobile number).
     mobile: Mapped[str | None] = mapped_column(String(15), unique=True)
     # Only the hash. 255 leaves room for Argon2 settings and future algorithms.
-    password_hash: Mapped[str] = mapped_column(String(255))
+    # Episode 035: None = "Google-only" account (no password yet).
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     # Block an account without deleting it (orders and history stay).
     is_active: Mapped[bool] = mapped_column(default=True, server_default=true())
     # Episode 032. Stored in the DATABASE (not trusted from the token):

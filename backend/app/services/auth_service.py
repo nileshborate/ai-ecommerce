@@ -89,6 +89,10 @@ def change_password(db: Session, user: User, payload: ChangePassword) -> Token:
     3. Revoke ALL refresh tokens: every other device must log in again.
     4. Give THIS device a fresh pair, so the user is not thrown out.
     """
+    if user.password_hash is None:
+        # Episode 035: a Google-only account has no password to "change".
+        raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                            "This account has no password yet. Use forgot password to set one.")
     if not verify_password(payload.current_password, user.password_hash):
         # 400, not 401: the token is fine, the typed password is wrong.
         # A 401 would make the frontend think the session expired.

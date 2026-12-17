@@ -670,4 +670,18 @@ Tests: 252 (new: `test_password_reset.py`, `test_version.py`; `test_migrations.p
 
 Tests: 268 (new: `test_email_verification.py`).
 
+## Episode 035 — Login with Google (version 0.22.0)
+
+| Endpoint                            | What it does                                                                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/v1/auth/google`          | `{"id_token": "..."}` from Google's login button → **200** with our access + refresh token. Fake, expired or wrong-app token: **400**. Not configured or Google unreachable: **503** |
+| `GET /api/v1/auth/google/test-page` | Development only: a page with Google's button (until the React storefront exists)                                                                                                    |
+
+- Setup: Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web application). Authorized JavaScript origins: `http://localhost` and `http://localhost:8000`. Put the Client ID in `backend/.env` as `GOOGLE_CLIENT_ID`. No client secret is needed.
+- The backend checks the token with Google's public keys: signature, audience (our Client ID), issuer and expiry (`google-auth`).
+- New table `oauth_accounts`: provider + Google's stable id (`sub`). Never a Google token or password.
+- Known Google account → log in. Same email as an existing account (and verified by Google) → linked. New email → new customer, already verified, **no password** (`users.password_hash` may now be NULL; use forgot password to set one).
+
+Tests: 285 (new: `test_google_login.py`, a fake Google verifier — no internet needed).
+
 Return to the [project overview](../README.md).

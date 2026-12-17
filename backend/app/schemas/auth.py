@@ -51,3 +51,9 @@ class VerifyEmail(BaseModel):
     """Body for POST /auth/verify-email: the token from the email (Episode 034)."""
     model_config = ConfigDict(extra="forbid")
     token: str = Field(min_length=20, max_length=200)
+
+class GoogleLogin(BaseModel):
+    """Body for POST /auth/google (Episode 035): the ID token that Google's
+    login button gives the browser. A JWT signed by GOOGLE, not by us."""
+    model_config = ConfigDict(extra="forbid")
+    id_token: str = Field(min_length=20, max_length=4096)

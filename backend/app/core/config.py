@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:5173"
     password_reset_expire_minutes: int = 30
     email_verify_expire_hours: int = 24      # Episode 034: longer than a reset link
+    # Episode 035: "Login with Google". The OAuth Client ID from Google Cloud Console.
+    # Not a secret (it is visible in every browser), but it says WHICH app the
+    # Google token must be made for. Empty = Google login switched off.
+    google_client_id: str = ""
     
     @property
     def app_version(self) -> str:

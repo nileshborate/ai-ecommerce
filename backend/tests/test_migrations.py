@@ -10,38 +10,45 @@ from sqlalchemy import create_engine, inspect
 
 ALEMBIC_INI = Path(__file__).resolve().parents[2] / "alembic.ini"
 
+
 def alembic_config(url: str | None = None) -> Config:
     config = Config(str(ALEMBIC_INI))
     if url:
         config.set_main_option("sqlalchemy.url", url)
     return config
 
+
 def columns(engine, table: str) -> list[str]:
     return [c["name"] for c in inspect(engine).get_columns(table)]
+
 
 def test_migrations_have_a_single_head():
     # Two heads means two developers created migrations in parallel: merge them first.
     heads = ScriptDirectory.from_config(alembic_config()).get_heads()
     assert len(heads) == 1
 
+
 def test_upgrade_and_downgrade(tmp_path):
     # A temporary SQLite file: the real PostgreSQL database is never touched.
     url = f"sqlite:///{tmp_path / 'migrations.db'}"
     config = alembic_config(url)
     engine = create_engine(url)
- 
+
     command.upgrade(config, "head")
     assert {"alembic_version", "categories", "products", "product_images", "refresh_tokens",
-            "users", "password_reset_tokens"} <= set(inspect(engine).get_table_names())
+            "users", "password_reset_tokens", "email_verification_tokens", "oauth_accounts"} <= set(inspect(engine).get_table_names())
     assert "brand" in columns(engine, "products")
     assert "parent_id" in columns(engine, "categories")
     assert "password_changed_at" in columns(engine, "users")   # Episode 031
     assert "role" in columns(engine, "users")                  # Episode 032
     assert "email_verified_at" in columns(engine, "users")     # Episode 034
+    password = next(c for c in inspect(engine).get_columns("users") if c["name"] == "password_hash")
+    assert password["nullable"] is True                         # Episode 035: Google-only accounts
 
     command.downgrade(config, "base")
     assert set(inspect(engine).get_table_names()) == {"alembic_version"}
     engine.dispose()
+
 
 def test_mrp_migration_fills_existing_rows(tmp_path):
     # Data migration: rows that existed before the mrp migration get mrp = price.

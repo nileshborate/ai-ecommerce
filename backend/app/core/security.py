@@ -27,21 +27,26 @@ def hash_password(plain: str) -> str:
     password gives a different hash for every user."""
     return password_hash.hash(plain)
 
-def verify_password(plain: str, hashed: str) -> bool:
+def verify_password(plain: str, hashed: str | None) -> bool:
     """True if the password matches. A broken or unknown hash is a failed
-    login, never a crash (500)."""
+    login, never a crash (500). No hash (Google-only account): always False."""
+    if hashed is None:
+        return False
     try:
         return password_hash.verify(plain, hashed)
     except UnknownHashError:
         return False
 
-def verify_and_update(plain: str, hashed: str) -> tuple[bool, str | None]:
+def verify_and_update(plain: str, hashed: str | None) -> tuple[bool, str | None]:
     """Check the password AND tell us if the hash is outdated.
 
     Returns (valid, new_hash). new_hash is not None when the stored hash uses
     an old algorithm or old settings: save it, and the user is upgraded
     silently at their next successful login.
     """
+    if hashed is None:                       # Episode 035: Google-only account
+        verify_password(plain, DUMMY_HASH)   # same time as a wrong password
+        return False, None
     try:
         return password_hash.verify_and_update(plain, hashed)
     except UnknownHashError:

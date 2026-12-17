@@ -8,5 +8,6 @@ from .refresh_token import RefreshToken
 from .user import Role,User
 from .password_reset_token import PasswordResetToken
 from .email_verification_token import EmailVerificationToken
+from .oauth_account import OAuthAccount
 
-__all__ = ["Category", "EmailVerificationToken","PasswordResetToken","Product","ProductImage","RefreshToken","Role","User"]
+__all__ = ["Category", "EmailVerificationToken","OAuthAccount","PasswordResetToken","Product","ProductImage","RefreshToken","Role","User"]
