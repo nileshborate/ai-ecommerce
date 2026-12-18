@@ -51,6 +51,13 @@ class Settings(BaseSettings):
     totp_encryption_key: str = "dev-only-change-me-totp-key-0123456789"
     two_factor_challenge_minutes: int = 5    # time to type the code after the password
     
+    # Episode 037: security hardening.
+    max_request_body_bytes: int = 1_048_576  # 1 MB: no JSON body of ours is bigger
+    login_max_failures: int = 5              # wrong passwords per email ...
+    login_ip_max_failures: int = 20          # ... and per IP address (many emails, one attacker)
+    login_window_minutes: int = 15           # failures older than this are forgotten
+    two_factor_max_failures: int = 5         # wrong codes per user at /2fa/verify
+    
     @property
     def app_version(self) -> str:
         # Episode 033: NOT a setting any more. The one source is backend/VERSION,

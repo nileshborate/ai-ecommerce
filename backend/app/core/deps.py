@@ -69,6 +69,10 @@ def require_admin(current_user: Annotated[User, Depends(get_current_user)]) -> U
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Turn on two-factor login first (/auth/2fa/setup)")
     return current_user
 
+# Episode 037: the admin himself, for the audit log. Used next to **ADMIN_ONLY,
+# FastAPI runs require_admin only ONCE per request (dependencies are cached).
+AdminUser = Annotated[User, Depends(require_admin)]
+
 # Put on every write endpoint of the catalog: @router.post(..., **ADMIN_ONLY)
 ADMIN_ONLY = {
     "dependencies": [Depends(require_admin)],

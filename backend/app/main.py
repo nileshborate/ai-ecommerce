@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .core.body_limit import BodySizeLimitMiddleware
 from .core.config import settings
 from .core.errors import register_error_handlers
 from .core.logging import setup_logging
 from .core.middleware import register_middleware
-from .routers import auth, categories, product_images, products, system
+from .routers import audit_logs, auth, categories, product_images, products, system
 
 setup_logging(settings.log_level, settings.log_format)
 
@@ -19,6 +20,9 @@ app = FastAPI(
 )
 
 register_error_handlers(app)
+# Episode 037: added BEFORE the request-id middleware, so it runs INSIDE it
+# (the last middleware added runs first) and its 413 answers carry a request id.
+app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
 register_middleware(app)
 
 # CORS: let the React app (another origin, port 5173) call this API from the browser.
@@ -35,9 +39,9 @@ app.add_middleware(
 # Health checks stay at the root: load balancers and monitoring call /health.
 app.include_router(system.router)
 
-
 # Business endpoints are versioned: /api/v1/products, /api/v1/categories, ...
 app.include_router(products.router, prefix=settings.api_prefix)
 app.include_router(product_images.router, prefix=settings.api_prefix)
 app.include_router(categories.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
+app.include_router(audit_logs.router, prefix=settings.api_prefix)   # Episode 037

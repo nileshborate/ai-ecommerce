@@ -5,12 +5,14 @@ from .category import CategoryRead
 from .product_image import ProductImageRead
 from enum import Enum
 SKU_PATTERN = r"^[A-Z0-9-]+$"
+DESCRIPTION_MAX = 5000   # Episode 037: about two pages of text, plenty for a product
 
 class ProductCreate(BaseModel):
     """Data the client sends to create (POST) or replace (PUT) a product."""
     sku: str = Field(min_length=3, max_length=30, pattern=SKU_PATTERN)
     name: str = Field(min_length=1, max_length=200)
-    description: str | None = None
+    # Episode 037: every text field needs a maximum, a description too.
+    description: str | None = Field(default=None, max_length=DESCRIPTION_MAX)
     brand: str | None = Field(default=None, max_length=80)
     price: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     mrp: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2,
@@ -33,7 +35,7 @@ class ProductPatch(BaseModel):
     """PATCH: send only the fields you want to change."""
     sku: str | None = Field(default=None, min_length=3, max_length=30, pattern=SKU_PATTERN)
     name: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = None
+    description: str | None = Field(default=None, max_length=DESCRIPTION_MAX)
     brand: str | None = Field(default=None, max_length=80)
     price: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)
     mrp: Decimal | None = Field(default=None, gt=0, max_digits=10, decimal_places=2)

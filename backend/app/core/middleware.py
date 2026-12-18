@@ -6,12 +6,13 @@ import uuid
 
 from fastapi import FastAPI, Request
 
-from .logging import request_id_var
+from .logging import client_ip_var, request_id_var
 
 logger = logging.getLogger("shopsphere.access")
 
 # Accept a request id sent by the client (or a load balancer) only if it is short and safe.
 SAFE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+
 
 def register_middleware(app: FastAPI) -> None:
     @app.middleware("http")
@@ -20,6 +21,7 @@ def register_middleware(app: FastAPI) -> None:
         request_id = incoming if SAFE_ID.match(incoming) else uuid.uuid4().hex[:12]
         request.state.request_id = request_id      # for the error handlers
         request_id_var.set(request_id)             # for every log line
+        client_ip_var.set(request.client.host if request.client else "-")   # Episode 037
 
         start = time.perf_counter()
         try:

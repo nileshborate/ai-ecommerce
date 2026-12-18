@@ -6,7 +6,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from ..core.config import settings
-from ..core.deps import AUTH_HEADERS, get_current_user
+from ..core.deps import get_current_user
 from ..core.google import GoogleNotConfigured, GoogleTokenError, GoogleUnavailable, get_google_verifier
 from ..db.session import get_db
 from ..models import User
@@ -33,19 +33,19 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
     return user
 
 
-@router.post("/login", response_model=Token | TwoFactorRequired, responses={401: {"description": "Invalid email or password"}})
+@router.post("/login", response_model=Token | TwoFactorRequired,
+             responses={401: {"description": "Invalid email or password"},
+                        429: {"description": "Too many failed logins, try again later"}})
 def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: Session = Depends(get_db)):
     """Log in with email + password and get an access token.
-
+ 
     OAuth2 says the form field is called "username": we put the EMAIL in it.
     It is a form (not JSON) so the Swagger Authorize button can use it.
     """
-    user = user_service.authenticate(db, form.username, form.password)
-    if user is None:
-        # One message for wrong email AND wrong password: no hint for attackers.
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password", headers=AUTH_HEADERS)
+    # Episode 037: rate limit, input limits and audit log live in the service.
+    user = auth_service.password_login(db, form.username, form.password)
     # Episode 036: with two-factor login on, the password is only step one.
-    return two_factor_service.tokens_or_challenge(db, user)
+    return two_factor_service.tokens_or_challenge(db, user, method="password")
 
 
 @router.get("/me", response_model=UserRead, responses={401: {"description": "Missing, invalid or expired token"}})
@@ -183,7 +183,8 @@ def two_factor_enable(payload: TwoFactorCode, current_user: Annotated[User, Depe
 
 @router.post("/2fa/verify", response_model=Token,
              responses={400: {"description": "Invalid code"},
-                        401: {"description": "Invalid or expired challenge token"}})
+                        401: {"description": "Invalid or expired challenge token"},
+                        429: {"description": "Too many wrong codes, try again later"}})
 def two_factor_verify(payload: TwoFactorVerify, db: Session = Depends(get_db)):
     """Login step 2: the challenge token from /login (or /google) plus a
     6-digit code (or one backup code) → the normal access + refresh token."""

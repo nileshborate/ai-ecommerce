@@ -36,7 +36,7 @@ def test_upgrade_and_downgrade(tmp_path):
 
     command.upgrade(config, "head")
     assert {"alembic_version", "categories", "products", "product_images", "refresh_tokens",
-            "users", "password_reset_tokens", "email_verification_tokens", "oauth_accounts"} <= set(inspect(engine).get_table_names())
+            "users", "password_reset_tokens", "email_verification_tokens", "oauth_accounts","backup_codes", "audit_logs"} <= set(inspect(engine).get_table_names())
     assert "brand" in columns(engine, "products")
     assert "parent_id" in columns(engine, "categories")
     assert "password_changed_at" in columns(engine, "users")   # Episode 031

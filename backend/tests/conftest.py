@@ -16,6 +16,7 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
  
 from backend.app.core.config import settings
+from backend.app.core.rate_limit import ALL_LIMITERS
 from backend.app.db.base import Base
 from backend.app.db.session import get_db
 from backend.app.main import app
@@ -67,7 +68,15 @@ def clean_tables() -> None:
         else:
             for name in tables:
                 conn.execute(text(f"DELETE FROM {name}"))
-        
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """Episode 037: the rate limiters live in memory for the whole test run.
+    Every test starts with no failures counted."""
+    for limiter in ALL_LIMITERS:
+        limiter.clear()
+    yield
+
 @pytest.fixture()
 def db():
     clean_tables()   # every test starts with empty tables and ids from 1

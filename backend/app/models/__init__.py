@@ -10,5 +10,6 @@ from .password_reset_token import PasswordResetToken
 from .email_verification_token import EmailVerificationToken
 from .oauth_account import OAuthAccount
 from .backup_code import BackupCode
+from .audit_log import AuditLog
 
-__all__ = ["BackupCode","Category", "EmailVerificationToken","OAuthAccount","PasswordResetToken","Product","ProductImage","RefreshToken","Role","User"]
+__all__ = ["AuditLog","BackupCode","Category", "EmailVerificationToken","OAuthAccount","PasswordResetToken","Product","ProductImage","RefreshToken","Role","User"]

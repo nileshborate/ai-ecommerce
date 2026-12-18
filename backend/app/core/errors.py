@@ -19,6 +19,7 @@ CODES = {
     404: "not_found",
     405: "method_not_allowed",
     409: "conflict",
+    413: "payload_too_large",
     422: "unprocessable",
     429: "too_many_requests",
     503: "service_unavailable",

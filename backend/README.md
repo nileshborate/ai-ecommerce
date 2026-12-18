@@ -701,4 +701,23 @@ Tests: 285 (new: `test_google_login.py`, a fake Google verifier — no internet 
 
 Tests: 308 (new: `test_two_factor.py`).
 
+## Episode 037 — Security hardening (version 0.24.0)
+
+| Rule                                           | What happens                                                                       |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Request body > 1 MB (`MAX_REQUEST_BODY_BYTES`) | **413** `payload_too_large`, before the body is read (also without Content-Length) |
+| Product `description` > 5000 characters        | **422** (every text field has a maximum)                                           |
+| Login password > 128 or email > 254 characters | **401**, never hashed                                                              |
+| 5 wrong passwords for one email in 15 minutes  | **429** `Retry-After` — even the right password waits                              |
+| 20 failed logins from one IP in 15 minutes     | **429** for every email from that IP                                               |
+| 5 wrong codes at `/2fa/verify`                 | **429** for that user                                                              |
+
+- Rate limits live in memory (`core/rate_limit.py`): per server process, reset on restart. With several servers they move to Redis.
+- New table `audit_logs`: who (`actor_id`), what (`action`, `entity_type`, `entity_id`, `changes` old → new), when (`created_at`), from where (`ip_address`, `request_id`).
+- Logged: `product.created/updated/deleted`, `login.succeeded/failed/blocked`, `login.code_failed`, `2fa.enabled`, `password.changed`.
+- Saved in the **same transaction** as the change. Fields named like password/token/secret/code/hash are always `[hidden]`.
+- `GET /api/v1/audit-logs` (admins): filter by `entity_type`, `entity_id`, `actor_id`, `action`. Read-only.
+
+Tests: 326 (new: `test_security_hardening.py`).
+
 Return to the [project overview](../README.md).

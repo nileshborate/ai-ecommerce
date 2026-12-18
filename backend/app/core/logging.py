@@ -13,6 +13,9 @@ from datetime import datetime, timezone
 # The id of the request this code is running for. "-" = not inside a request (e.g. startup).
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 
+# Episode 037: the caller's IP address, for the rate limiter and the audit log.
+client_ip_var: ContextVar[str] = ContextVar("client_ip", default="-")
+
 class RequestIdFilter(logging.Filter):
     """Adds record.request_id to every log record."""
 

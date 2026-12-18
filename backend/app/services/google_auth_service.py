@@ -68,4 +68,4 @@ def login_with_google(db: Session, identity: GoogleIdentity) -> Token | TwoFacto
     user.last_login_at = _now()
     db.commit()
     # Episode 036: Google is only the FIRST factor. An admin with 2FA still needs his code.
-    return two_factor_service.tokens_or_challenge(db, user)
+    return two_factor_service.tokens_or_challenge(db, user, method="google")
