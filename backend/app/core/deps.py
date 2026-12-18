@@ -5,7 +5,7 @@ from typing import Annotated
 
 import jwt
 from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer, OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 
 from ..db.session import get_db
@@ -16,15 +16,23 @@ from .security import decode_access_token
 
 # Reads "Authorization: Bearer <token>" from the request.
 # tokenUrl tells Swagger where the login form is: this adds the Authorize button.
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.api_prefix}/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.api_prefix}/auth/login", auto_error=False)
+# Episode 036: a second way in Swagger's Authorize dialog: paste an access token.
+# Needed after two-factor login, because the password form cannot ask for a code.
+bearer_scheme = HTTPBearer(auto_error=False, description="Paste an access token (e.g. from /auth/2fa/verify)")
 
 # 401 must say which auth scheme to use (HTTP standard): WWW-Authenticate: Bearer
 AUTH_HEADERS = {"WWW-Authenticate": "Bearer"}
 
 logger = logging.getLogger("shopsphere.auth")
 
-def get_current_user(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)) -> User:
+
+def get_current_user(token: str | None = Depends(oauth2_scheme), bearer: HTTPAuthorizationCredentials | None = Depends(bearer_scheme), db: Session = Depends(get_db)) -> User:
     """Turn the token into the logged-in User, or stop the request with 401."""
+    # Both read the same "Authorization: Bearer ..." header; Swagger just shows two ways to set it.
+    token = token or (bearer.credentials if bearer else None)
+    if not token:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Not authenticated", headers=AUTH_HEADERS)
     try:
         payload = decode_access_token(token)
     except jwt.ExpiredSignatureError:
@@ -56,13 +64,17 @@ def require_admin(current_user: Annotated[User, Depends(get_current_user)]) -> U
     if current_user.role != Role.ADMIN:
         logger.warning("Admin access denied: user_id=%s", current_user.id)
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
+    # Episode 036: an admin account is worth attacking, so a password alone is not enough.
+    if settings.admin_2fa_required and current_user.totp_enabled_at is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Turn on two-factor login first (/auth/2fa/setup)")
     return current_user
 
 # Put on every write endpoint of the catalog: @router.post(..., **ADMIN_ONLY)
 ADMIN_ONLY = {
     "dependencies": [Depends(require_admin)],
-    "responses": {401: {"description": "Missing, invalid or expired token"}, 403: {"description": "Admin access required"}},
+    "responses": {401: {"description": "Missing, invalid or expired token"}, 403: {"description": "Admin access required, or two-factor login is off"}},
 }
+
 
 def require_verified_email(current_user: Annotated[User, Depends(get_current_user)]) -> User:
     """Logged in AND email verified (Episode 034).

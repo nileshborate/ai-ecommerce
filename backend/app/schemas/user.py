@@ -19,6 +19,7 @@ class UserRead(BaseModel):
     is_active: bool
     role: str   # Episode 032: "customer" or "admin" (read-only for the user)
     email_verified_at: datetime | None    # Episode 034: None = not verified yet
+    totp_enabled_at: datetime | None      # Episode 036: None = two-factor login is off
     created_at: datetime
     
 FullName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=120)]

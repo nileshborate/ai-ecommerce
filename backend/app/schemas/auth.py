@@ -57,3 +57,29 @@ class GoogleLogin(BaseModel):
     login button gives the browser. A JWT signed by GOOGLE, not by us."""
     model_config = ConfigDict(extra="forbid")
     id_token: str = Field(min_length=20, max_length=4096)
+
+class TwoFactorRequired(BaseModel):
+    """Login answer when the password was right but a code is still needed.
+    No access token yet: only a short challenge token for /2fa/verify."""
+    two_factor_required: bool = True
+    challenge_token: str
+    expires_in: int          # seconds
+
+class TwoFactorSetup(BaseModel):
+    """Shown ONCE by /2fa/setup: scan the QR code, or type the secret by hand."""
+    secret: str              # base32, for typing into the app by hand
+    otpauth_uri: str         # what the QR code contains
+    qr_code_url: str         # GET this URL (logged in) for the QR image
+
+class TwoFactorCode(BaseModel):
+    """A 6-digit code from the app, or a backup code like a1b2c-3d4e5."""
+    model_config = ConfigDict(extra="forbid")
+    code: str = Field(min_length=6, max_length=20)
+
+class TwoFactorVerify(TwoFactorCode):
+    challenge_token: str = Field(min_length=20, max_length=2048)
+
+class BackupCodes(BaseModel):
+    """Shown ONCE when two-factor login is turned on. We keep only hashes."""
+    backup_codes: list[str]
+    message: str

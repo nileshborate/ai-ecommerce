@@ -1,4 +1,5 @@
 """Admin roles: who may change the catalog (Episode 032)."""
+from datetime import datetime, timezone
 import pytest
 
 from backend.app.core.security import create_access_token
@@ -126,3 +127,14 @@ def test_denied_access_is_logged(client, category, customer, caplog):
     caplog.set_level("WARNING", logger="shopsphere")
     client.post("/products", json=PRODUCT, headers=bearer(customer))
     assert f"Admin access denied: user_id={customer.id}" in caplog.text
+
+def test_promoted_user_gets_access_with_the_same_token(client, db, category, customer):
+    headers = bearer(customer)
+    assert client.post("/products", json=PRODUCT, headers=headers).status_code == 403
+    set_role(db, "priya@example.com", Role.ADMIN)
+    # Episode 036: a new admin must turn on two-factor login first ...
+    assert client.post("/products", json=PRODUCT, headers=headers).status_code == 403
+    customer.totp_enabled_at = datetime.now(timezone.utc)
+    db.commit()
+    # ... then the same token works: the role is read from the database.
+    assert client.post("/products", json=PRODUCT, headers=headers).status_code == 201

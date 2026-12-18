@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     # Google token must be made for. Empty = Google login switched off.
     google_client_id: str = ""
     
+    # Episode 036: two-factor login (TOTP) for admins.
+    admin_2fa_required: bool = True          # admins must turn it on before admin endpoints work
+    totp_issuer: str = "ShopSphere"          # the name shown in the authenticator app
+    # Encrypts the TOTP secrets in the database. Like the JWT secret: long, random, only in .env.
+    totp_encryption_key: str = "dev-only-change-me-totp-key-0123456789"
+    two_factor_challenge_minutes: int = 5    # time to type the code after the password
+    
     @property
     def app_version(self) -> str:
         # Episode 033: NOT a setting any more. The one source is backend/VERSION,
@@ -57,6 +64,10 @@ class Settings(BaseSettings):
             self.jwt_secret_key.startswith("dev-only") or len(self.jwt_secret_key) < 32
         ):
             raise ValueError("Set a strong JWT_SECRET_KEY (32+ characters) in production")
+        if self.environment == "production" and (
+            self.totp_encryption_key.startswith("dev-only") or len(self.totp_encryption_key) < 32
+        ):
+            raise ValueError("Set a strong TOTP_ENCRYPTION_KEY (32+ characters) in production")
         return self
     
     model_config = SettingsConfigDict(

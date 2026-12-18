@@ -93,6 +93,23 @@ def decode_access_token(token: str) -> dict:
         raise jwt.InvalidTokenError("Not an access token")
     return payload
 
+# ---------------- Two-factor challenge token (Episode 036) ----------------
+
+def create_challenge_token(user_id: int) -> str:
+    """Proof that the PASSWORD step was passed. Not an access token:
+    get_current_user rejects it ("type" is "2fa"). Lives only a few minutes."""
+    now = datetime.now(timezone.utc)
+    payload = {"sub": str(user_id), "type": "2fa", "iat": now.timestamp(),"exp": now + timedelta(minutes=settings.two_factor_challenge_minutes)}
+    return jwt.encode(payload, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+
+def decode_challenge_token(token: str) -> int:
+    """Return the user id. Raises jwt.InvalidTokenError (expired, changed, wrong type)."""
+    payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm],options={"require": ["exp", "iat", "sub"]})
+    if payload.get("type") != "2fa":
+        raise jwt.InvalidTokenError("Not a two-factor challenge token")
+    return int(payload["sub"])
+
+
 def new_refresh_token() -> str:
     """A random, opaque refresh token: 64 characters, no data inside.
     Unlike the JWT, it means nothing without our database."""

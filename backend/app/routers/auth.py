@@ -1,7 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
@@ -10,10 +10,11 @@ from ..core.deps import AUTH_HEADERS, get_current_user
 from ..core.google import GoogleNotConfigured, GoogleTokenError, GoogleUnavailable, get_google_verifier
 from ..db.session import get_db
 from ..models import User
-from ..schemas.auth import ForgotPassword, GoogleLogin, Message, RefreshRequest, ResetPassword, Token, VerifyEmail
+from ..schemas.auth import (BackupCodes, ForgotPassword, GoogleLogin, Message, RefreshRequest, ResetPassword, Token,
+                            TwoFactorCode, TwoFactorRequired, TwoFactorSetup, TwoFactorVerify, VerifyEmail)
 from ..schemas.user import ChangePassword, UserCreate, UserRead, UserUpdate
 from ..services import (auth_service, email_verification_service, google_auth_service, password_reset_service,
-                        user_service)
+                        two_factor_service, user_service)
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
@@ -32,7 +33,7 @@ def register(payload: UserCreate, db: Session = Depends(get_db)):
     return user
 
 
-@router.post("/login", response_model=Token, responses={401: {"description": "Invalid email or password"}})
+@router.post("/login", response_model=Token | TwoFactorRequired, responses={401: {"description": "Invalid email or password"}})
 def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: Session = Depends(get_db)):
     """Log in with email + password and get an access token.
 
@@ -43,7 +44,8 @@ def login(form: Annotated[OAuth2PasswordRequestForm, Depends()], db: Session = D
     if user is None:
         # One message for wrong email AND wrong password: no hint for attackers.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid email or password", headers=AUTH_HEADERS)
-    return auth_service.issue_tokens(db, user)
+    # Episode 036: with two-factor login on, the password is only step one.
+    return two_factor_service.tokens_or_challenge(db, user)
 
 
 @router.get("/me", response_model=UserRead, responses={401: {"description": "Missing, invalid or expired token"}})
@@ -126,7 +128,7 @@ def resend_verification(current_user: Annotated[User, Depends(get_current_user)]
     return {"message": email_verification_service.resend(db, current_user)}
 
 
-@router.post("/google", response_model=Token,
+@router.post("/google", response_model=Token | TwoFactorRequired,
              responses={400: {"description": "Invalid Google token or email not verified by Google"},
                         403: {"description": "Account is disabled"},
                         503: {"description": "Google login is not configured or Google cannot be reached"}})
@@ -144,6 +146,48 @@ def login_with_google(payload: GoogleLogin, db: Session = Depends(get_db), verif
         # The exact reason (expired, wrong audience, ...) goes to nobody: one message.
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid Google token")
     return google_auth_service.login_with_google(db, identity)
+
+
+# ---------------- Episode 036: two-factor login (TOTP) ----------------
+
+@router.post("/2fa/setup", response_model=TwoFactorSetup,
+             responses={401: {"description": "Missing, invalid or expired token"},
+                        409: {"description": "Two-factor login is already on"}})
+def two_factor_setup(current_user: Annotated[User, Depends(get_current_user)], db: Session = Depends(get_db)):
+    """Step 1: a new secret for your authenticator app. Not active yet:
+    scan the QR code (GET /2fa/qr), then confirm with POST /2fa/enable."""
+    return two_factor_service.start_setup(db, current_user)
+
+
+@router.get("/2fa/qr", response_class=Response,
+            responses={200: {"content": {"image/png": {}}, "description": "QR code for the authenticator app"},
+                       401: {"description": "Missing, invalid or expired token"},
+                       404: {"description": "No two-factor setup in progress"}})
+def two_factor_qr(current_user: Annotated[User, Depends(get_current_user)]):
+    """The QR code of the setup in progress (a PNG image)."""
+    png = two_factor_service.pending_qr(current_user)
+    # no-store: the QR code contains the secret, browsers must not cache it.
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
+@router.post("/2fa/enable", response_model=BackupCodes,
+             responses={400: {"description": "Invalid code, or no setup in progress"},
+                        401: {"description": "Missing, invalid or expired token"},
+                        409: {"description": "Two-factor login is already on"}})
+def two_factor_enable(payload: TwoFactorCode, current_user: Annotated[User, Depends(get_current_user)],
+                      db: Session = Depends(get_db)):
+    """Step 2: type the first code from the app. Two-factor login is ON,
+    other devices are logged out, and you get 10 backup codes (shown once)."""
+    return two_factor_service.enable(db, current_user, payload.code)
+
+
+@router.post("/2fa/verify", response_model=Token,
+             responses={400: {"description": "Invalid code"},
+                        401: {"description": "Invalid or expired challenge token"}})
+def two_factor_verify(payload: TwoFactorVerify, db: Session = Depends(get_db)):
+    """Login step 2: the challenge token from /login (or /google) plus a
+    6-digit code (or one backup code) → the normal access + refresh token."""
+    return two_factor_service.verify(db, payload.challenge_token, payload.code)
 
 
 # r"""...""" (raw string): Python keeps \n as two characters, so JavaScript gets "\n".

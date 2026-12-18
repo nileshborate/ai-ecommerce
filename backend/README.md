@@ -684,4 +684,21 @@ Tests: 268 (new: `test_email_verification.py`).
 
 Tests: 285 (new: `test_google_login.py`, a fake Google verifier — no internet needed).
 
+## Episode 036 — Admin two-factor login (TOTP) (version 0.23.0)
+
+| Endpoint                                   | What it does                                                                                         |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/auth/2fa/setup`              | Logged in → a new secret + `otpauth://` URI. Not active yet                                          |
+| `GET /api/v1/auth/2fa/qr`                  | The QR code (PNG) of the setup in progress: scan it with Google/Microsoft Authenticator              |
+| `POST /api/v1/auth/2fa/enable`             | `{"code": "123456"}` → two-factor login ON, other devices logged out, **10 backup codes shown once** |
+| `POST /api/v1/auth/login` / `/auth/google` | With 2FA on: `{"two_factor_required": true, "challenge_token": ...}` instead of tokens               |
+| `POST /api/v1/auth/2fa/verify`             | `{"challenge_token": ..., "code": "123456"}` (or a backup code) → access + refresh token             |
+
+- Admins must turn it on: without it every admin endpoint answers **403** (`ADMIN_2FA_REQUIRED=true`).
+- TOTP (RFC 6238): phone and server share one secret; the code = HMAC(secret, 30-second window). One window before/after is accepted, a used window never again (no replay).
+- The TOTP secret is **encrypted** (Fernet, `TOTP_ENCRYPTION_KEY`), because the server must read it. Backup codes are **hashed** (SHA-256), like passwords.
+- Swagger: the Authorize dialog now also has **HTTPBearer**: paste the access token from `/2fa/verify`.
+
+Tests: 308 (new: `test_two_factor.py`).
+
 Return to the [project overview](../README.md).

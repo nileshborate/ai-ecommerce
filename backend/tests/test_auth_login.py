@@ -155,4 +155,7 @@ def test_production_refuses_the_default_secret():
         Settings(environment="production", jwt_secret_key="dev-only-change-me-in-env-file-0123456789")
     with pytest.raises(ValueError):
         Settings(environment="production", jwt_secret_key="short")
-    assert Settings(environment="production", jwt_secret_key="x" * 40).jwt_secret_key == "x" * 40
+    # Episode 036: production also needs its own TOTP_ENCRYPTION_KEY.
+    assert Settings(environment="production", jwt_secret_key="x" * 40,
+                    totp_encryption_key="y" * 40).jwt_secret_key == "x" * 40
+    

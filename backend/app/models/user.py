@@ -1,7 +1,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import DateTime, String, func, true
+from sqlalchemy import DateTime, Integer, String, func, true
 from sqlalchemy.orm import Mapped, mapped_column, validates
 
 from ..db.base import Base
@@ -34,6 +34,14 @@ class User(Base):
     # Episode 034: set when the customer clicks the link in the verification email.
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Episode 036: two-factor login (TOTP).
+    # The secret is ENCRYPTED, not hashed: the server must read it again to
+    # compute the 6-digit code. Set by /2fa/setup, active only after /2fa/enable.
+    totp_secret: Mapped[str | None] = mapped_column(String(255))
+    totp_enabled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The last 30-second window that was used: the same code cannot be used twice.
+    totp_last_step: Mapped[int | None] = mapped_column(Integer)
+    # Episode 031: access tokens issued BEFORE this moment are rejected.
     password_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

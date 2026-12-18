@@ -17,8 +17,8 @@ from ..core.google import GoogleIdentity
 from ..models import OAuthAccount, User
 from ..repositories import oauth_account_repository as oauth_repo
 from ..repositories import user_repository
-from ..schemas.auth import Token
-from . import auth_service
+from ..schemas.auth import Token, TwoFactorRequired
+from . import two_factor_service
 
 logger = logging.getLogger("shopsphere.auth")
 
@@ -28,7 +28,7 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def login_with_google(db: Session, identity: GoogleIdentity) -> Token:
+def login_with_google(db: Session, identity: GoogleIdentity) -> Token | TwoFactorRequired:
     link = oauth_repo.get_by_provider_id(db, PROVIDER, identity.sub)
     if link is not None:
         user = user_repository.get(db, link.user_id)                    # case 1
@@ -66,4 +66,6 @@ def login_with_google(db: Session, identity: GoogleIdentity) -> Token:
     if user is None or not user.is_active:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "Account is disabled")
     user.last_login_at = _now()
-    return auth_service.issue_tokens(db, user)       # the SAME tokens as a password login
+    db.commit()
+    # Episode 036: Google is only the FIRST factor. An admin with 2FA still needs his code.
+    return two_factor_service.tokens_or_challenge(db, user)

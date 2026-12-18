@@ -44,7 +44,7 @@ def test_upgrade_and_downgrade(tmp_path):
     assert "email_verified_at" in columns(engine, "users")     # Episode 034
     password = next(c for c in inspect(engine).get_columns("users") if c["name"] == "password_hash")
     assert password["nullable"] is True                         # Episode 035: Google-only accounts
-
+    assert {"totp_secret", "totp_enabled_at", "totp_last_step"} <= set(columns(engine, "users"))   # Episode 036
     command.downgrade(config, "base")
     assert set(inspect(engine).get_table_names()) == {"alembic_version"}
     engine.dispose()

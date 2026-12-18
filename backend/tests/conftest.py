@@ -4,7 +4,8 @@
     Tests NEVER use the development database.
 """
 from pathlib import Path
- 
+from datetime import datetime, timezone
+
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -90,6 +91,9 @@ def admin_headers(db):
     """Authorization header of a fresh admin user (Episode 032)."""
     admin = create_user(db, email="admin@example.com", full_name="Store Admin",
                         password="admin pass 2026", role=Role.ADMIN)
+    # Episode 036: admins need two-factor login. This test admin has it on.
+    admin.totp_enabled_at = datetime.now(timezone.utc)
+    db.commit()
     return {"Authorization": f"Bearer {create_access_token(admin.id)}"}
 
 @pytest.fixture()

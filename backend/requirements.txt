@@ -6,3 +6,5 @@ alembic>=1.13
 pwdlib[argon2,bcrypt]
 pyjwt
 google-auth[requests]
+pyotp
+segno
