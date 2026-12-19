@@ -1,0 +1,58 @@
+@import 'tailwindcss';
+
+/*
+  ShopSphere design tokens (Episode 038).
+  Every value lives here ONCE. Tailwind turns each token into classes:
+    --color-brand-600   → bg-brand-600, text-brand-600, border-brand-600 ...
+    --breakpoint-xs     → xs:grid-cols-2 ...
+    --radius-card       → rounded-card
+    --shadow-card       → shadow-card
+  Change a token here and the whole store follows.
+*/
+@theme {
+  /* Brand: a trustworthy blue for buttons, links and the header */
+  --color-brand-50: #eef5ff;
+  --color-brand-100: #d9e8ff;
+  --color-brand-200: #bcd7ff;
+  --color-brand-300: #8ebdff;
+  --color-brand-400: #5997ff;
+  --color-brand-500: #3374ff;
+  --color-brand-600: #1f57f5;
+  --color-brand-700: #1843e1;
+  --color-brand-800: #1a37b6;
+  --color-brand-900: #1c348f;
+
+  /* Accent: warm amber for deals, offers and "Buy Now" */
+  --color-accent-100: #fef3c7;
+  --color-accent-400: #fbbf24;
+  --color-accent-500: #f59e0b;
+  --color-accent-600: #d97706;
+
+  /* Status */
+  --color-success-600: #16a34a;
+  --color-danger-600: #dc2626;
+
+  /* Neutrals with a meaning, not just a shade */
+  --color-page: #f1f3f6; /* the grey page behind the cards */
+  --color-surface: #ffffff; /* cards, header, panels */
+  --color-ink: #111827; /* main text */
+  --color-muted: #6b7280; /* secondary text */
+  --color-line: #e5e7eb; /* borders and dividers */
+
+  /* Typography */
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Breakpoints (mobile first): sm 40rem, md 48rem, lg 64rem, xl 80rem, 2xl 96rem
+     come with Tailwind. We add xs for big phones in landscape. */
+  --breakpoint-xs: 30rem; /* 480px */
+
+  /* Shapes */
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 3px rgb(17 24 39 / 0.08), 0 1px 2px rgb(17 24 39 / 0.04);
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-ink antialiased;
+  }
+}

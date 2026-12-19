@@ -1,81 +1,77 @@
-# ShopSphere Frontend — React + TypeScript
+# ShopSphere Frontend — React + TypeScript + Vite + Tailwind CSS
 
-The `frontend/` folder will contain the ShopSphere customer-facing React application and, later, the required administration screens.
+The customer storefront of ShopSphere (Phase 7 of the series). Set up in **Episode 038**.
 
-> **Course status:** Frontend installation is **not part of Episode 014**. The instructions below are for the future React setup lesson. Do not claim that these commands have already been executed or that a frontend server exists yet.
+## Requirements
 
-## Planned technology
+- Node.js **22.12+** (or 20.19+) and npm — check with `node --version`
+- The FastAPI backend running on port 8000 (see `../backend/README.md`)
 
-- React
-- TypeScript
-- Vite development/build tooling
-- React Router and application state/data-fetching libraries, added when required
-
-## Prerequisites (for the frontend setup episode)
-
-Install a supported Node.js LTS version and npm. Check the actual versions and Vite requirements at the time of setup:
-
-```powershell
-node --version
-npm --version
-```
-
-Use VS Code and a PowerShell terminal at the **repository root** (`ai-ecommerce/`).
-
-## Initialize the React application — future lesson only
-
-The following command creates a React/TypeScript Vite project **inside the existing `frontend/` directory**; run it only after verifying the directory contents and the installed Node.js version:
-
-```powershell
-Set-Location .\frontend
-npm create vite@latest . -- --template react-ts
-```
-
-The Vite generator may ask to confirm the destination directory. **Keep this README** and avoid overwriting existing files without reviewing the prompt. If the generator refuses to scaffold a directory that already has files, temporarily move this README aside, scaffold, then merge this documentation back safely. Do not delete course files.
-
-## Install and run — after the frontend has been initialized
+## Run
 
 From `ai-ecommerce/frontend/`:
 
 ```powershell
-npm install
-npm run dev
+npm install        # first time, and after package.json changes
+npm run dev        # http://localhost:5173
 ```
 
-Open the **actual local URL shown by Vite** (commonly `http://localhost:5173/`; the port can differ). Do not claim the page works until verified in the browser.
+| Command             | What it does                             |
+| ------------------- | ---------------------------------------- |
+| `npm run dev`       | development server with instant reload   |
+| `npm run typecheck` | TypeScript checks every file (`tsc -b`)  |
+| `npm run lint`      | oxlint: common bugs and React hook rules |
+| `npm run build`     | type check + production files in `dist/` |
+| `npm run preview`   | serves `dist/` locally to try the build  |
 
-## Build and preview — after implementation
+## How the browser reaches the API
 
-```powershell
-npm run build
-npm run preview
-```
+In development the app calls `/api/v1/...` on its own origin (port 5173), and the
+Vite proxy forwards it to FastAPI on port 8000 (`vite.config.ts`). Same origin: no
+CORS needed. `VITE_API_BASE_URL` (see `.env.example`) can point somewhere else.
 
-`npm run build` uses the configured frontend build scripts. `npm run preview` serves a local build preview; it is not a production deployment.
+> Everything that starts with `VITE_` ends up in the browser bundle. **Never put a secret there.**
 
-## Planned folder structure
+## Design tokens
+
+All colours, the font, the extra `xs` breakpoint, the card radius and shadow live once
+in `src/styles/index.css` inside `@theme { ... }`. Tailwind makes classes from them:
+`bg-brand-600`, `text-muted`, `rounded-card`, `shadow-card`, `xs:grid-cols-2`.
+
+| Breakpoint | From   | Typical device       |
+| ---------- | ------ | -------------------- |
+| (base)     | 0      | phone                |
+| `xs`       | 480px  | big phone, landscape |
+| `sm`       | 640px  | small tablet         |
+| `md`       | 768px  | tablet               |
+| `lg`       | 1024px | laptop               |
+| `xl`       | 1280px | desktop              |
+| `2xl`      | 1536px | big screen           |
+
+Mobile first: classes without a prefix are for phones, `md:` and up change bigger screens.
+In development a badge at the bottom right shows the active breakpoint.
+
+## Folder structure
 
 ```text
 frontend/
-├── README.md
-├── package.json           # Created by the frontend setup lesson
-├── index.html             # Created by Vite
-└── src/                   # React application source
+├── index.html              # the one HTML page; React fills <div id="root">
+├── vite.config.ts          # plugins (React, Tailwind), "@" alias, /api proxy
+├── .env.example            # public VITE_ settings
+└── src/
+    ├── main.tsx            # starts React, loads the font and the CSS
+    ├── App.tsx             # the app shell
+    ├── env.d.ts            # types of the VITE_ variables
+    ├── styles/index.css    # Tailwind + design tokens
+    ├── components/
+    │   ├── ui/             # small building blocks: Button, ...
+    │   ├── layout/         # Container, AppHeader, ...
+    │   └── dev/            # development helpers (BreakpointBadge)
+    ├── features/           # one folder per feature (catalog, cart, auth, ...)
+    ├── hooks/              # reusable React hooks (useApiStatus)
+    ├── lib/                # plain helpers: config, cn()
+    ├── pages/              # one component per page
+    └── types/              # TypeScript types of API answers
 ```
-
-The app will eventually include product browsing, categories, cart, checkout, login, account and admin features. These are **planned**, not implemented in Episode 014.
-
-## Frontend environment and security
-
-- Never put server credentials or secret keys into frontend environment variables; browser bundles are public.
-- Prefer a development API base URL configured through a documented public environment variable when the React–FastAPI connection is introduced.
-- Do not commit `node_modules/`, `dist/`, or real secrets.
-
-## Troubleshooting (once initialized)
-
-- **`npm` not found:** confirm Node.js and npm installation and reopen the terminal.
-- **Unsupported Node version:** update to a Node version supported by your chosen Vite release.
-- **Port 5173 in use:** follow the actual terminal URL selected by Vite.
-- **Frontend can't reach backend:** verify the FastAPI server is running; CORS configuration will be handled during frontend-backend integration.
 
 Return to the [project overview](../README.md).
