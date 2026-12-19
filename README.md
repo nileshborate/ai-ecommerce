@@ -2,18 +2,18 @@
 
 ShopSphere is the educational, full-stack e-commerce project developed step by step in the **Nilesh Technology — AI Ecommerce: Zero to Production** series. We will implement a customer storefront, administration workflows, a Python API, PostgreSQL storage, payment integration, and AI-powered shopping features over successive episodes.
 
-> **Current progress (Episode 017):** The FastAPI backend has product CRUD APIs (Episode 016) organised into routers, services, schemas and configuration (Episode 017), with 22 automated tests. Products are still in memory. The React frontend, PostgreSQL integration, authentication, payments, AI, and deployment are **not yet implemented**.
+> **Current progress (Episode 038, version 0.25.0):** The FastAPI backend is complete through Phase 6: products, categories and images on PostgreSQL, JWT login with refresh tokens, roles, email verification, password reset, Google login, admin two-factor login, rate limiting and an audit log (326 tests). Phase 7 starts the React storefront: Episode 038 sets up React + TypeScript + Vite + Tailwind CSS with design tokens. Cart, orders, payments, AI and deployment come later.
 
-## Technologies (planned)
+## Technologies
 
-| Layer       | Technology                        | Current state                |
-| ----------- | --------------------------------- | ---------------------------- |
-| Backend API | Python, FastAPI, Uvicorn          | Initial setup in Episode 014 |
-| Frontend    | React, TypeScript, Vite           | Planned for a later episode  |
-| Database    | PostgreSQL, SQLAlchemy, Alembic   | Planned                      |
-| Payment     | Razorpay                          | Planned                      |
-| AI          | LLMs, embeddings, semantic search | Planned                      |
-| Deployment  | Docker, AWS, CI/CD                | Planned                      |
+| Layer       | Technology                        | Current state             |
+| ----------- | --------------------------------- | ------------------------- |
+| Backend API | Python, FastAPI, Uvicorn          | Built in Episodes 014–037 |
+| Frontend    | React, TypeScript, Vite, Tailwind | Set up in Episode 038     |
+| Database    | PostgreSQL, SQLAlchemy, Alembic   | In use since Episode 018  |
+| Payment     | Razorpay                          | Planned                   |
+| AI          | LLMs, embeddings, semantic search | Planned                   |
+| Deployment  | Docker, AWS, CI/CD                | Planned                   |
 
 ## Repository layout
 
@@ -28,7 +28,10 @@ ai-ecommerce/
 │   ├── app/               # main.py, core/, schemas/, data/, services/, routers/
 │   └── tests/
 ├── frontend/
-│   └── README.md          # Frontend setup guide (not installed yet)
+│   ├── README.md          # Frontend run guide, design tokens, folder structure
+│   ├── package.json
+│   ├── vite.config.ts
+│   └── src/               # main.tsx, App.tsx, styles/, components/, pages/, ...
 ├── docs/                  # BRD, SRS, HLD, LLD, ERD and course notes
 ├── infra/                 # Future infrastructure configuration
 ├── .gitignore
@@ -41,7 +44,7 @@ Some directories or files may be introduced gradually in later lessons. `backend
 
 1. Clone or open the **existing** `ai-ecommerce` repository in VS Code; don't run `git init` again if it is already a Git repository.
 2. For **Python/FastAPI installation, dependencies, starting the server, and testing `/health`**, read [`backend/README.md`](backend/README.md).
-3. For **React/TypeScript prerequisites, frontend initialization, and development commands once implemented**, read [`frontend/README.md`](frontend/README.md).
+3. For **the React storefront (Node.js, `npm run dev`, design tokens)**, read [`frontend/README.md`](frontend/README.md).
 4. Review the design artifacts in `docs/` before modifying API contracts or database schemas.
 5. Never commit a real `.env`, API key, payment key, credential, or `backend/.venv/`.
 
@@ -49,7 +52,7 @@ Some directories or files may be introduced gradually in later lessons. `backend
 
 **Backend (available after Episode 014 setup):** See [`backend/README.md`](backend/README.md). Its local API will use `http://127.0.0.1:8000`, and its interactive documentation will use `http://127.0.0.1:8000/docs` when the server is running.
 
-**Frontend (future episode):** See [`frontend/README.md`](frontend/README.md). There is no functioning React app yet, so frontend installation/run commands are marked as future steps.
+**Frontend (Episode 038):** See [`frontend/README.md`](frontend/README.md). `npm run dev` in `frontend/` serves the storefront at `http://localhost:5173`; `/api` calls go through the Vite proxy to the backend.
 
 ## Development workflow
 
