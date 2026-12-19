@@ -2,18 +2,18 @@
 
 ShopSphere is the educational, full-stack e-commerce project developed step by step in the **Nilesh Technology — AI Ecommerce: Zero to Production** series. We will implement a customer storefront, administration workflows, a Python API, PostgreSQL storage, payment integration, and AI-powered shopping features over successive episodes.
 
-> **Current progress (Episode 038, version 0.25.0):** The FastAPI backend is complete through Phase 6: products, categories and images on PostgreSQL, JWT login with refresh tokens, roles, email verification, password reset, Google login, admin two-factor login, rate limiting and an audit log (326 tests). Phase 7 starts the React storefront: Episode 038 sets up React + TypeScript + Vite + Tailwind CSS with design tokens. Cart, orders, payments, AI and deployment come later.
+> **Current progress (Episode 039, version 0.26.0):** The FastAPI backend is complete through Phase 6: products, categories and images on PostgreSQL, JWT login with refresh tokens, roles, email verification, password reset, Google login, admin two-factor login, rate limiting and an audit log (326 tests). Phase 7 starts the React storefront: Episode 038 set up React + TypeScript + Vite + Tailwind CSS with design tokens; Episode 039 designs the storefront: wireframes, colours, type scale and the first components (see `docs/EP039_Storefront_UI_Design.md`). Cart, orders, payments, AI and deployment come later.
 
 ## Technologies
 
-| Layer       | Technology                        | Current state             |
-| ----------- | --------------------------------- | ------------------------- |
-| Backend API | Python, FastAPI, Uvicorn          | Built in Episodes 014–037 |
-| Frontend    | React, TypeScript, Vite, Tailwind | Set up in Episode 038     |
-| Database    | PostgreSQL, SQLAlchemy, Alembic   | In use since Episode 018  |
-| Payment     | Razorpay                          | Planned                   |
-| AI          | LLMs, embeddings, semantic search | Planned                   |
-| Deployment  | Docker, AWS, CI/CD                | Planned                   |
+| Layer       | Technology                        | Current state                |
+| ----------- | --------------------------------- | ---------------------------- |
+| Backend API | Python, FastAPI, Uvicorn          | Built in Episodes 014–037    |
+| Frontend    | React, TypeScript, Vite, Tailwind | Set up in 038, design in 039 |
+| Database    | PostgreSQL, SQLAlchemy, Alembic   | In use since Episode 018     |
+| Payment     | Razorpay                          | Planned                      |
+| AI          | LLMs, embeddings, semantic search | Planned                      |
+| Deployment  | Docker, AWS, CI/CD                | Planned                      |
 
 ## Repository layout
 
@@ -45,7 +45,7 @@ Some directories or files may be introduced gradually in later lessons. `backend
 1. Clone or open the **existing** `ai-ecommerce` repository in VS Code; don't run `git init` again if it is already a Git repository.
 2. For **Python/FastAPI installation, dependencies, starting the server, and testing `/health`**, read [`backend/README.md`](backend/README.md).
 3. For **the React storefront (Node.js, `npm run dev`, design tokens)**, read [`frontend/README.md`](frontend/README.md).
-4. Review the design artifacts in `docs/` before modifying API contracts or database schemas.
+4. Review the design artifacts in `docs/` (the storefront UI design is `docs/EP039_Storefront_UI_Design.md`) before modifying API contracts or database schemas.
 5. Never commit a real `.env`, API key, payment key, credential, or `backend/.venv/`.
 
 ## Run the project

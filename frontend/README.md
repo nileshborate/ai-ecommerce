@@ -1,6 +1,6 @@
 # ShopSphere Frontend — React + TypeScript + Vite + Tailwind CSS
 
-The customer storefront of ShopSphere (Phase 7 of the series). Set up in **Episode 038**.
+The customer storefront of ShopSphere (Phase 7 of the series). Set up in **Episode 038**; UI design in **Episode 039**.
 
 ## Requirements
 
@@ -34,9 +34,25 @@ CORS needed. `VITE_API_BASE_URL` (see `.env.example`) can point somewhere else.
 
 ## Design tokens
 
-All colours, the font, the extra `xs` breakpoint, the card radius and shadow live once
-in `src/styles/index.css` inside `@theme { ... }`. Tailwind makes classes from them:
-`bg-brand-600`, `text-muted`, `rounded-card`, `shadow-card`, `xs:grid-cols-2`.
+All colours, the font, the five type sizes, the extra `xs` breakpoint, the card radius and
+shadow live once in `src/styles/index.css` inside `@theme { ... }`. Tailwind makes classes
+from them: `bg-brand-600`, `text-muted`, `text-title`, `rounded-card`, `shadow-card`, `xs:grid-cols-2`.
+
+## Design system (Episode 039)
+
+Open `http://localhost:5173/#/design` (or the **Design system** link in the header) to see
+every colour, the type scale, the components and the wireframes of the home, listing,
+product and cart pages. The rules behind them are in `../docs/EP039_Storefront_UI_Design.md`.
+
+| Type token     | Size | Use                      |
+| -------------- | ---- | ------------------------ |
+| `text-display` | 36px | hero headline            |
+| `text-title`   | 24px | page title               |
+| `text-heading` | 18px | section and card heading |
+| `text-body`    | 15px | normal text              |
+| `text-caption` | 13px | labels, small print      |
+
+Components in `src/components/ui/`: `Button`, `Badge`, `Card`, `Input`, `Price`, `Rating`, `Skeleton`.
 
 | Breakpoint | From   | Typical device       |
 | ---------- | ------ | -------------------- |
@@ -60,17 +76,18 @@ frontend/
 ├── .env.example            # public VITE_ settings
 └── src/
     ├── main.tsx            # starts React, loads the font and the CSS
-    ├── App.tsx             # the app shell
+    ├── App.tsx             # the app shell (switches pages by #hash until React Router)
     ├── env.d.ts            # types of the VITE_ variables
     ├── styles/index.css    # Tailwind + design tokens
     ├── components/
-    │   ├── ui/             # small building blocks: Button, ...
+    │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton
     │   ├── layout/         # Container, AppHeader, ...
+    │   ├── wireframe/      # Box: dashed wireframe block
     │   └── dev/            # development helpers (BreakpointBadge)
     ├── features/           # one folder per feature (catalog, cart, auth, ...)
-    ├── hooks/              # reusable React hooks (useApiStatus)
-    ├── lib/                # plain helpers: config, cn()
-    ├── pages/              # one component per page
+    ├── hooks/              # reusable React hooks (useApiStatus, useHashPage)
+    ├── lib/                # plain helpers: config, cn(), formatPrice()
+    ├── pages/              # one component per page (design/ = design system + wireframes)
     └── types/              # TypeScript types of API answers
 ```
 

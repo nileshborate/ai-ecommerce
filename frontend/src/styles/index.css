@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
-  ShopSphere design tokens (Episode 038).
+  ShopSphere design tokens (Episode 038, extended in Episode 039).
   Every value lives here ONCE. Tailwind turns each token into classes:
     --color-brand-600   → bg-brand-600, text-brand-600, border-brand-600 ...
     --breakpoint-xs     → xs:grid-cols-2 ...
@@ -28,9 +28,14 @@
   --color-accent-500: #f59e0b;
   --color-accent-600: #d97706;
 
-  /* Status */
+  /* Status: a light colour for the background, a dark one for the text */
+  --color-success-100: #dcfce7;
   --color-success-600: #16a34a;
+  --color-danger-100: #fee2e2;
   --color-danger-600: #dc2626;
+
+  /* Rating stars */
+  --color-star: #f59e0b;
 
   /* Neutrals with a meaning, not just a shade */
   --color-page: #f1f3f6; /* the grey page behind the cards */
@@ -41,6 +46,19 @@
 
   /* Typography */
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Type scale: only these sizes in the whole store (Episode 039).
+     Each size brings its own line height: text-display, text-title ... */
+  --text-display: 2.25rem; /* 36px  hero headline */
+  --text-display--line-height: 2.5rem;
+  --text-title: 1.5rem; /* 24px  page title */
+  --text-title--line-height: 2rem;
+  --text-heading: 1.125rem; /* 18px  section and card heading */
+  --text-heading--line-height: 1.75rem;
+  --text-body: 0.9375rem; /* 15px  normal text */
+  --text-body--line-height: 1.5rem;
+  --text-caption: 0.8125rem; /* 13px  labels, small print */
+  --text-caption--line-height: 1.25rem;
 
   /* Breakpoints (mobile first): sm 40rem, md 48rem, lg 64rem, xl 80rem, 2xl 96rem
      come with Tailwind. We add xs for big phones in landscape. */
