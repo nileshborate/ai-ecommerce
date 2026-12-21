@@ -1,9 +1,11 @@
+import { ApiDemo } from '@/components/dev/ApiDemo';
 import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/Button';
 import { useApiStatus } from '@/hooks/useApiStatus';
 
 // Episode 038: a "setup check" page. It proves that React, TypeScript,
 // Tailwind, our design tokens, the breakpoints and the API proxy all work.
+// Episode 040 adds real products through the typed API client.
 // The real homepage replaces it in Episodes 042–043.
 
 const SWATCHES = [
@@ -16,6 +18,7 @@ const SWATCHES = [
   { name: 'muted', className: 'bg-muted' },
   { name: 'page', className: 'bg-page border border-line' },
 ];
+
 export function HomePage() {
   const api = useApiStatus();
 
@@ -72,20 +75,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <section>
-          <h2 className="text-lg font-bold">
-            Responsive grid: 1 → 2 → 3 → 4 columns
-          </h2>
-          <div className="mt-4 grid grid-cols-1 gap-4 xs:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {Array.from({ length: 8 }, (_, i) => (
-              <div key={i} className="rounded-card bg-surface p-4 shadow-card">
-                <div className="aspect-[4/3] rounded-lg bg-brand-50" />
-                <p className="mt-3 font-semibold">Product {i + 1}</p>
-                <p className="text-sm text-muted">Card placeholder</p>
-              </div>
-            ))}
-          </div>
-        </section>
+        <ApiDemo />
       </Container>
     </main>
   );

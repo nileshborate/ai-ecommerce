@@ -1,0 +1,43 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { api, unwrap } from './client';
+import type { ProductQuery } from './types';
+
+// Query keys in one place, so the same data always has the same key (= one cache entry).
+export const queryKeys = {
+  products: (query: ProductQuery) => ['products', 'list', query] as const,
+  product: (id: number) => ['products', 'detail', id] as const,
+  categories: () => ['categories'] as const,
+};
+
+// GET /api/v1/products: a page of products. The answer type comes from the OpenAPI spec.
+export function useProducts(query: ProductQuery = {}) {
+  return useQuery({
+    queryKey: queryKeys.products(query),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/api/v1/products', { params: { query }, signal })),
+    placeholderData: keepPreviousData, // keep the old page on screen while the next one loads
+  });
+}
+
+// GET /api/v1/products/{product_id}
+export function useProduct(id: number) {
+  return useQuery({
+    queryKey: queryKeys.product(id),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/{product_id}', {
+          params: { path: { product_id: id } },
+          signal,
+        }),
+      ),
+  });
+}
+
+// GET /api/v1/categories: changes rarely, so it stays fresh for 5 minutes.
+export function useCategories() {
+  return useQuery({
+    queryKey: queryKeys.categories(),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/categories', { signal })),
+    staleTime: 5 * 60_000,
+  });
+}

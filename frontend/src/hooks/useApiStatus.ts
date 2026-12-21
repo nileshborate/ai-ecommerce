@@ -1,34 +1,16 @@
-import { useEffect, useState } from 'react';
-import { config } from '@/lib/config';
-import type { Page, ProductSummary } from '@/types/api';
+import { friendlyMessage } from '@/api/errors';
+import { useProducts } from '@/api/queries';
 
 export type ApiStatus =
   | { state: 'loading' }
   | { state: 'online'; totalProducts: number }
   | { state: 'offline'; error: string };
 
-// Asks the backend for ONE product: is FastAPI running, and how big is the catalog?
+// Episode 040: the same answer as before, but React Query does the fetching,
+// the cancelling and the caching. No useEffect, no AbortController here any more.
 export function useApiStatus(): ApiStatus {
-  const [status, setStatus] = useState<ApiStatus>({ state: 'loading' });
-
-  useEffect(() => {
-    // StrictMode runs effects twice in development: the abort cancels the first call.
-    const controller = new AbortController();
-    fetch(`${config.apiBaseUrl}/products?size=1`, { signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const page = (await response.json()) as Page<ProductSummary>;
-        setStatus({ state: 'online', totalProducts: page.total });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setStatus({
-          state: 'offline',
-          error: error instanceof Error ? error.message : String(error),
-        });
-      });
-    return () => controller.abort();
-  }, []);
-
-  return status;
+  const { data, error, isPending } = useProducts({ size: 1 });
+  if (isPending) return { state: 'loading' };
+  if (error) return { state: 'offline', error: friendlyMessage(error) };
+  return { state: 'online', totalProducts: data.total };
 }

@@ -1,8 +1,8 @@
 /// <reference types="vite/client" />
 
-// Episode 038: the VITE_ variables we use, with their types.
+// The VITE_ variables we use, with their types (Episode 038, changed in Episode 040).
 interface ImportMetaEnv {
-  readonly VITE_API_BASE_URL?: string;
+  readonly VITE_API_ORIGIN?: string;
 }
 
 interface ImportMeta {

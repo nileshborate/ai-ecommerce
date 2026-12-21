@@ -1,0 +1,15 @@
+import type { components, paths } from './schema';
+
+// Short names for the generated types (Episode 040).
+// schema.d.ts is made from FastAPI's /openapi.json: run "npm run api:types", never edit it by hand.
+type Schemas = components['schemas'];
+
+export type Product = Schemas['ProductRead'];
+export type ProductPage = Schemas['Page_ProductRead_'];
+export type ProductSort = Schemas['ProductSort'];
+export type Category = Schemas['CategoryRead'];
+
+// The query string of GET /api/v1/products: page, size, category, q, sort ...
+export type ProductQuery = NonNullable<
+  paths['/api/v1/products']['get']['parameters']['query']
+>;

@@ -1,6 +1,6 @@
 # ShopSphere Frontend — React + TypeScript + Vite + Tailwind CSS
 
-The customer storefront of ShopSphere (Phase 7 of the series). Set up in **Episode 038**; UI design in **Episode 039**.
+The customer storefront of ShopSphere (Phase 7 of the series). Set up in **Episode 038**; UI design in **Episode 039**; typed API client in **Episode 040**.
 
 ## Requirements
 
@@ -16,21 +16,39 @@ npm install        # first time, and after package.json changes
 npm run dev        # http://localhost:5173
 ```
 
-| Command             | What it does                             |
-| ------------------- | ---------------------------------------- |
-| `npm run dev`       | development server with instant reload   |
-| `npm run typecheck` | TypeScript checks every file (`tsc -b`)  |
-| `npm run lint`      | oxlint: common bugs and React hook rules |
-| `npm run build`     | type check + production files in `dist/` |
-| `npm run preview`   | serves `dist/` locally to try the build  |
+| Command             | What it does                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `npm run dev`       | development server with instant reload                                              |
+| `npm run typecheck` | TypeScript checks every file (`tsc -b`)                                             |
+| `npm run lint`      | oxlint: common bugs and React hook rules                                            |
+| `npm run build`     | type check + production files in `dist/`                                            |
+| `npm run preview`   | serves `dist/` locally to try the build                                             |
+| `npm run api:types` | regenerates `src/api/schema.d.ts` from FastAPI's `/openapi.json` (backend must run) |
 
 ## How the browser reaches the API
 
 In development the app calls `/api/v1/...` on its own origin (port 5173), and the
 Vite proxy forwards it to FastAPI on port 8000 (`vite.config.ts`). Same origin: no
-CORS needed. `VITE_API_BASE_URL` (see `.env.example`) can point somewhere else.
+CORS needed. `VITE_API_ORIGIN` (see `.env.example`) can point to another server.
 
 > Everything that starts with `VITE_` ends up in the browser bundle. **Never put a secret there.**
+
+## Typed API client (Episode 040)
+
+```text
+FastAPI /openapi.json ──npm run api:types──> src/api/schema.d.ts   (generated, never edit)
+                                                   │
+src/api/client.ts   openapi-fetch client: paths, params and answers are typed
+src/api/errors.ts   ApiError + friendlyMessage(): one error format for every call
+src/api/queries.ts  React Query hooks: useProducts, useProduct, useCategories
+src/api/queryClient.ts  cache rules: 30 s fresh, retry only 5xx / network errors
+```
+
+- Change an endpoint in the backend → run `npm run api:types` → TypeScript shows every place to fix.
+- The generator runs with `npx` (it needs TypeScript 5; our app uses TypeScript 7).
+- Every failed call becomes an `ApiError` (`status`, `code`, `message`, `details`, `requestId`);
+  `<ErrorMessage>` shows the friendly text, a "Try again" button and the error reference.
+- React Query Devtools (the flower button, bottom left) shows the cache in development.
 
 ## Design tokens
 
@@ -75,7 +93,8 @@ frontend/
 ├── vite.config.ts          # plugins (React, Tailwind), "@" alias, /api proxy
 ├── .env.example            # public VITE_ settings
 └── src/
-    ├── main.tsx            # starts React, loads the font and the CSS
+    ├── main.tsx            # starts React, React Query provider, font and CSS
+    ├── api/                # typed API client, errors, React Query hooks (Episode 040)
     ├── App.tsx             # the app shell (switches pages by #hash until React Router)
     ├── env.d.ts            # types of the VITE_ variables
     ├── styles/index.css    # Tailwind + design tokens
@@ -83,12 +102,11 @@ frontend/
     │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton
     │   ├── layout/         # Container, AppHeader, ...
     │   ├── wireframe/      # Box: dashed wireframe block
-    │   └── dev/            # development helpers (BreakpointBadge)
+    │   └── dev/            # development helpers (BreakpointBadge, ApiDemo)
     ├── features/           # one folder per feature (catalog, cart, auth, ...)
     ├── hooks/              # reusable React hooks (useApiStatus, useHashPage)
     ├── lib/                # plain helpers: config, cn(), formatPrice()
-    ├── pages/              # one component per page (design/ = design system + wireframes)
-    └── types/              # TypeScript types of API answers
+    └── pages/              # one component per page (design/ = design system + wireframes)
 ```
 
 Return to the [project overview](../README.md).
