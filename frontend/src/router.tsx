@@ -4,6 +4,7 @@ import { CategoriesPage } from '@/pages/CategoriesPage';
 import { CategoryPage } from '@/pages/CategoryPage';
 import { DesignSystemPage } from '@/pages/design/DesignSystemPage';
 import { HomePage } from '@/pages/HomePage';
+import { SetupCheckPage } from '@/pages/dev/SetupCheckPage';
 import { NotFoundPage, RouteError } from '@/pages/NotFoundPage';
 import { AccountPage, CartPage } from '@/pages/PlaceholderPage';
 import { SearchPage } from '@/pages/SearchPage';
@@ -22,6 +23,7 @@ export const router = createBrowserRouter([
       { path: 'cart', element: <CartPage /> },
       { path: 'account', element: <AccountPage /> },
       { path: 'design', element: <DesignSystemPage /> },
+      { path: 'dev', element: <SetupCheckPage /> }, // Episode 042: the old setup-check page
       { path: '*', element: <NotFoundPage /> }, // everything else
     ],
   },

@@ -55,20 +55,34 @@ src/api/queryClient.ts  cache rules: 30 s fresh, retry only 5xx / network errors
 React Router (`src/router.tsx`) maps every URL to a page. `AppLayout` draws the header and the
 phone bottom nav once; only the `<Outlet />` changes, so menus and the cart count never reload.
 
-| URL                 | Page                                    | Built fully in         |
-| ------------------- | --------------------------------------- | ---------------------- |
-| `/`                 | setup page (becomes the homepage)       | 042–043                |
-| `/categories`       | all categories (phone "Categories" tab) | 041                    |
-| `/c/:slug`          | one category, e.g. `/c/electronics`     | 045                    |
-| `/search?q=…`       | search results                          | 048                    |
-| `/cart`, `/account` | placeholders                            | cart episodes, 052–053 |
-| `/design`           | design system + wireframes              | 039                    |
-| anything else       | 404 page                                | 041                    |
+| URL                 | Page                                                                    | Built fully in         |
+| ------------------- | ----------------------------------------------------------------------- | ---------------------- |
+| `/`                 | homepage: hero carousel, category strip, offers (042); product sections | 043                    |
+| `/categories`       | all categories (phone "Categories" tab)                                 | 041                    |
+| `/c/:slug`          | one category, e.g. `/c/electronics`                                     | 045                    |
+| `/search?q=…`       | search results                                                          | 048                    |
+| `/cart`, `/account` | placeholders                                                            | cart episodes, 052–053 |
+| `/design`           | design system + wireframes                                              | 039                    |
+| `/dev`              | the old setup-check page (API status, Add to Cart test)                 | 038–042                |
+| anything else       | 404 page                                                                | 041                    |
 
 Header: logo, a real search `<form>` (min. 2 characters), "All categories" mega-menu from
 `/api/v1/categories/tree`, account menu, cart link with badge. Phones: hamburger menu
 (categories) and a bottom nav (Home, Categories, Account, Cart). The cart count lives in
 `features/cart` (`CartProvider` + `useCart()`), so every component reads the same number.
+
+## Homepage hero (Episode 042)
+
+`src/pages/HomePage.tsx` = `HeroCarousel` + `CategoryStrip` + `OfferStrip` (all in `src/components/home/`).
+
+- **HeroCarousel**: the banners are plain data in `src/features/home/banners.ts`. All slides sit in one
+  row that moves with `translateX(-index × 100%)`. Auto-slides every 5 s (`hooks/useInterval.ts`);
+  pauses on hover, on keyboard focus, with the Pause button, and when the OS asks for reduced motion
+  (`hooks/useReducedMotion.ts`). Arrows (laptop), dots, ← → keys and finger swipe (phone).
+  Hidden slides are `inert`, so Tab never lands on an invisible link.
+- **CategoryStrip**: round icons from `/api/v1/categories/tree` (same cache as the mega-menu).
+  The slug → icon map is in `src/features/home/categoryIcons.tsx`; unknown slugs get a box icon.
+- **OfferStrip**: four sample promises (free delivery, bank discount, returns, cash on delivery).
 
 ## Design tokens
 
@@ -78,7 +92,7 @@ from them: `bg-brand-600`, `text-muted`, `text-title`, `rounded-card`, `shadow-c
 
 ## Design system (Episode 039)
 
-Open `http://localhost:5173/#/design` (or the **Design system** link in the header) to see
+Open `http://localhost:5173/design` (or the **Design system** link in the header) to see
 every colour, the type scale, the components and the wireframes of the home, listing,
 product and cart pages. The rules behind them are in `../docs/EP039_Storefront_UI_Design.md`.
 
