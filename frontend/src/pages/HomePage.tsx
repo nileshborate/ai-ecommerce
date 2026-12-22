@@ -1,11 +1,13 @@
 import { ApiDemo } from '@/components/dev/ApiDemo';
 import { Container } from '@/components/layout/Container';
 import { Button } from '@/components/ui/Button';
+import { useCart } from '@/features/cart/useCart';
 import { useApiStatus } from '@/hooks/useApiStatus';
 
 // Episode 038: a "setup check" page. It proves that React, TypeScript,
 // Tailwind, our design tokens, the breakpoints and the API proxy all work.
 // Episode 040 adds real products through the typed API client.
+// Episode 041: "Add to Cart" raises the cart badge in the header (shared CartContext).
 // The real homepage replaces it in Episodes 042–043.
 
 const SWATCHES = [
@@ -21,9 +23,10 @@ const SWATCHES = [
 
 export function HomePage() {
   const api = useApiStatus();
+  const cart = useCart();
 
   return (
-    <main className="py-6 md:py-10">
+    <div className="py-6 md:py-10">
       <Container className="space-y-6">
         <section className="rounded-card bg-surface p-6 shadow-card md:p-8">
           <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">
@@ -37,7 +40,7 @@ export function HomePage() {
             size on this page comes from our design tokens.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button>Add to Cart</Button>
+            <Button onClick={() => cart.add()}>Add to Cart</Button>
             <Button variant="accent">Buy Now</Button>
             <Button variant="outline">Wishlist</Button>
           </div>
@@ -77,6 +80,6 @@ export function HomePage() {
 
         <ApiDemo />
       </Container>
-    </main>
+    </div>
   );
 }

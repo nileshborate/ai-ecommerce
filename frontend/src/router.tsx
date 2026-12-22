@@ -1,0 +1,28 @@
+import { createBrowserRouter } from 'react-router';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { CategoriesPage } from '@/pages/CategoriesPage';
+import { CategoryPage } from '@/pages/CategoryPage';
+import { DesignSystemPage } from '@/pages/design/DesignSystemPage';
+import { HomePage } from '@/pages/HomePage';
+import { NotFoundPage, RouteError } from '@/pages/NotFoundPage';
+import { AccountPage, CartPage } from '@/pages/PlaceholderPage';
+import { SearchPage } from '@/pages/SearchPage';
+
+// Episode 041: every URL of the store in one list. Client-side routing: clicking a link
+// changes the URL and swaps the page WITHOUT reloading, and Back/Forward just work.
+export const router = createBrowserRouter([
+  {
+    element: <AppLayout />, // header + bottom nav around every page
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <HomePage /> }, // /
+      { path: 'categories', element: <CategoriesPage /> }, // /categories
+      { path: 'c/:slug', element: <CategoryPage /> }, // /c/electronics
+      { path: 'search', element: <SearchPage /> }, // /search?q=yoga
+      { path: 'cart', element: <CartPage /> },
+      { path: 'account', element: <AccountPage /> },
+      { path: 'design', element: <DesignSystemPage /> },
+      { path: '*', element: <NotFoundPage /> }, // everything else
+    ],
+  },
+]);

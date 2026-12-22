@@ -1,6 +1,6 @@
 # ShopSphere Frontend — React + TypeScript + Vite + Tailwind CSS
 
-The customer storefront of ShopSphere (Phase 7 of the series). Set up in **Episode 038**; UI design in **Episode 039**; typed API client in **Episode 040**.
+The customer storefront of ShopSphere (Phase 7 of the series). Set up in **Episode 038**; UI design in **Episode 039**; typed API client in **Episode 040**; header, navigation and routing in **Episode 041**.
 
 ## Requirements
 
@@ -50,6 +50,26 @@ src/api/queryClient.ts  cache rules: 30 s fresh, retry only 5xx / network errors
   `<ErrorMessage>` shows the friendly text, a "Try again" button and the error reference.
 - React Query Devtools (the flower button, bottom left) shows the cache in development.
 
+## Routes and layout (Episode 041)
+
+React Router (`src/router.tsx`) maps every URL to a page. `AppLayout` draws the header and the
+phone bottom nav once; only the `<Outlet />` changes, so menus and the cart count never reload.
+
+| URL                 | Page                                    | Built fully in         |
+| ------------------- | --------------------------------------- | ---------------------- |
+| `/`                 | setup page (becomes the homepage)       | 042–043                |
+| `/categories`       | all categories (phone "Categories" tab) | 041                    |
+| `/c/:slug`          | one category, e.g. `/c/electronics`     | 045                    |
+| `/search?q=…`       | search results                          | 048                    |
+| `/cart`, `/account` | placeholders                            | cart episodes, 052–053 |
+| `/design`           | design system + wireframes              | 039                    |
+| anything else       | 404 page                                | 041                    |
+
+Header: logo, a real search `<form>` (min. 2 characters), "All categories" mega-menu from
+`/api/v1/categories/tree`, account menu, cart link with badge. Phones: hamburger menu
+(categories) and a bottom nav (Home, Categories, Account, Cart). The cart count lives in
+`features/cart` (`CartProvider` + `useCart()`), so every component reads the same number.
+
 ## Design tokens
 
 All colours, the font, the five type sizes, the extra `xs` breakpoint, the card radius and
@@ -95,16 +115,16 @@ frontend/
 └── src/
     ├── main.tsx            # starts React, React Query provider, font and CSS
     ├── api/                # typed API client, errors, React Query hooks (Episode 040)
-    ├── App.tsx             # the app shell (switches pages by #hash until React Router)
+    ├── router.tsx          # every URL → page (React Router, Episode 041)
     ├── env.d.ts            # types of the VITE_ variables
     ├── styles/index.css    # Tailwind + design tokens
     ├── components/
-    │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton
-    │   ├── layout/         # Container, AppHeader, ...
+    │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton, icons
+    │   ├── layout/         # AppLayout, AppHeader, SearchBar, menus, BottomNav, Container
     │   ├── wireframe/      # Box: dashed wireframe block
     │   └── dev/            # development helpers (BreakpointBadge, ApiDemo)
     ├── features/           # one folder per feature (catalog, cart, auth, ...)
-    ├── hooks/              # reusable React hooks (useApiStatus, useHashPage)
+    ├── hooks/              # reusable React hooks (useApiStatus, useDismiss)
     ├── lib/                # plain helpers: config, cn(), formatPrice()
     └── pages/              # one component per page (design/ = design system + wireframes)
 ```

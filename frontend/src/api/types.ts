@@ -8,6 +8,7 @@ export type Product = Schemas['ProductRead'];
 export type ProductPage = Schemas['Page_ProductRead_'];
 export type ProductSort = Schemas['ProductSort'];
 export type Category = Schemas['CategoryRead'];
+export type CategoryNode = Schemas['CategoryTree'];
 
 // The query string of GET /api/v1/products: page, size, category, q, sort ...
 export type ProductQuery = NonNullable<

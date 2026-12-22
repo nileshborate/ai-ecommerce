@@ -7,6 +7,7 @@ export const queryKeys = {
   products: (query: ProductQuery) => ['products', 'list', query] as const,
   product: (id: number) => ['products', 'detail', id] as const,
   categories: () => ['categories'] as const,
+  categoryTree: () => ['categories', 'tree'] as const,
 };
 
 // GET /api/v1/products: a page of products. The answer type comes from the OpenAPI spec.
@@ -38,6 +39,16 @@ export function useCategories() {
   return useQuery({
     queryKey: queryKeys.categories(),
     queryFn: ({ signal }) => unwrap(api.GET('/api/v1/categories', { signal })),
+    staleTime: 5 * 60_000,
+  });
+}
+
+// GET /api/v1/categories/tree: parents with their children, for the menus (Episode 041).
+export function useCategoryTree() {
+  return useQuery({
+    queryKey: queryKeys.categoryTree(),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/api/v1/categories/tree', { signal })),
     staleTime: 5 * 60_000,
   });
 }

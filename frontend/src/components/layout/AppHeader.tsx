@@ -1,43 +1,92 @@
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router';
+import { useCategoryTree } from '@/api/queries';
 import { Container } from '@/components/layout/Container';
+import { MenuIcon } from '@/components/ui/icons';
 import { cn } from '@/lib/cn';
 import { config } from '@/lib/config';
+import { AccountMenu } from './AccountMenu';
+import { CartLink } from './CartLink';
+import { CategoryMenu } from './CategoryMenu';
+import { MobileMenu } from './MobileMenu';
+import { SearchBar } from './SearchBar';
 
-const LINKS = [
-  { href: '#/', page: 'home', label: 'Setup' },
-  { href: '#/design', page: 'design', label: 'Design system' },
-];
+// Episode 041: the real store header, built from the header wireframe of Episode 039.
+// Phone:  ☰  logo ............ cart      Laptop:  logo  [ search ............ ]  account  cart
+//         [ search ............... ]               All categories ▾  Audio  Books  ...  Design system
+export function AppHeader() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { data: tree } = useCategoryTree();
 
-// Episode 039: brand bar + two links. Search, categories and the cart come in Episode 041.
-export function AppHeader({ page }: { page: string }) {
   return (
-    <header className="bg-brand-600 text-white shadow-card">
-      <Container className="flex h-14 items-center gap-3 md:h-16">
-        <img
-          src="/favicon.svg"
-          alt=""
-          className="size-8 rounded-lg ring-2 ring-white/30"
-        />
-        <span className="text-lg font-extrabold tracking-tight md:text-xl">
-          {config.appName}
-        </span>
-        <nav className="ml-auto flex gap-1">
-          {LINKS.map((link) => (
-            <a
-              key={link.page}
-              href={link.href}
-              aria-current={page === link.page ? 'page' : undefined}
-              className={cn(
-                'rounded-lg px-3 py-1.5 text-caption font-semibold',
-                page === link.page
-                  ? 'bg-white/20 text-white'
-                  : 'text-brand-100 hover:bg-white/10',
-              )}
-            >
-              {link.label}
-            </a>
-          ))}
-        </nav>
+    <header className="sticky top-0 z-30 bg-brand-600 text-white shadow-card">
+      <Container className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 md:flex-nowrap md:gap-6 md:py-3">
+        <button
+          type="button"
+          onClick={() => setMenuOpen(true)}
+          aria-label="Open menu"
+          className="rounded-lg p-1 hover:bg-white/10 md:hidden"
+        >
+          <MenuIcon />
+        </button>
+        <Link to="/" className="flex items-center gap-2">
+          <img
+            src="/favicon.svg"
+            alt=""
+            className="size-8 rounded-lg ring-2 ring-white/30"
+          />
+          <span className="text-lg font-extrabold tracking-tight md:text-xl">
+            {config.appName}
+          </span>
+        </Link>
+
+        {/* order-last + basis-full: on phones the search drops to its own row */}
+        <SearchBar className="order-last basis-full md:order-none md:max-w-2xl md:flex-1 md:basis-auto" />
+
+        <div className="ml-auto flex items-center gap-1">
+          <div className="hidden md:block">
+            <AccountMenu />
+          </div>
+          <CartLink />
+        </div>
       </Container>
+
+      {/* Second row, laptop only: mega-menu + top categories */}
+      <nav aria-label="Categories" className="hidden bg-brand-700 md:block">
+        <Container className="flex h-11 items-center gap-1">
+          <CategoryMenu />
+          {/* only the links may be cut off on a narrow laptop, never the mega-menu panel */}
+          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
+            {tree?.slice(0, 6).map((parent) => (
+              <NavLink
+                key={parent.id}
+                to={`/c/${parent.slug}`}
+                className={({ isActive }) =>
+                  cn(
+                    'rounded-lg px-3 py-1.5 text-caption whitespace-nowrap hover:bg-white/10',
+                    isActive && 'bg-white/20 font-semibold',
+                  )
+                }
+              >
+                {parent.name}
+              </NavLink>
+            ))}
+          </div>
+          <NavLink
+            to="/design"
+            className={({ isActive }) =>
+              cn(
+                'rounded-lg px-3 py-1.5 text-caption whitespace-nowrap text-brand-100 hover:bg-white/10',
+                isActive && 'bg-white/20 text-white',
+              )
+            }
+          >
+            Design system
+          </NavLink>
+        </Container>
+      </nav>
+
+      <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />
     </header>
   );
 }
