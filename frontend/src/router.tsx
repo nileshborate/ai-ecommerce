@@ -6,7 +6,12 @@ import { DesignSystemPage } from '@/pages/design/DesignSystemPage';
 import { HomePage } from '@/pages/HomePage';
 import { SetupCheckPage } from '@/pages/dev/SetupCheckPage';
 import { NotFoundPage, RouteError } from '@/pages/NotFoundPage';
-import { AccountPage, CartPage, ProductPage } from '@/pages/PlaceholderPage';
+import {
+  AccountPage,
+  CartPage,
+  ProductPage,
+  WishlistPage,
+} from '@/pages/PlaceholderPage';
 import { SearchPage } from '@/pages/SearchPage';
 
 // Episode 041: every URL of the store in one list. Client-side routing: clicking a link
@@ -22,6 +27,7 @@ export const router = createBrowserRouter([
       { path: 'search', element: <SearchPage /> }, // /search?q=yoga
       { path: 'p/:id', element: <ProductPage /> }, // Episode 043: /p/12 (product page: EP046)
       { path: 'cart', element: <CartPage /> },
+      { path: 'wishlist', element: <WishlistPage /> }, // Episode 044 (real page: EP051)
       { path: 'account', element: <AccountPage /> },
       { path: 'design', element: <DesignSystemPage /> },
       { path: 'dev', element: <SetupCheckPage /> }, // Episode 042: the old setup-check page

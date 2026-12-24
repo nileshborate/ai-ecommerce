@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Container } from '@/components/layout/Container';
+import {
+  ProductCard,
+  ProductCardSkeleton,
+} from '@/components/product/ProductCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -8,6 +12,7 @@ import { Price } from '@/components/ui/Price';
 import { Rating } from '@/components/ui/Rating';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
+import { SAMPLE_PRODUCTS } from './sampleProducts';
 import {
   CartWireframe,
   HomeWireframe,
@@ -182,6 +187,24 @@ export function DesignSystemPage() {
         <Card className="bg-page p-3 sm:p-4">
           <ActiveWireframe />
         </Card>
+      </Section>
+
+      <Section
+        title="Product card (Episode 044)"
+        note="Every state of the one card the whole store uses. Hover, tap a heart, press Tab."
+      >
+        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {SAMPLE_PRODUCTS.map(({ label, product, showDeal }) => (
+            <li key={product.id} className="flex flex-col gap-2">
+              <code className="text-caption text-muted">{label}</code>
+              <ProductCard product={product} showDeal={showDeal} />
+            </li>
+          ))}
+          <li className="flex flex-col gap-2">
+            <code className="text-caption text-muted">Loading</code>
+            <ProductCardSkeleton />
+          </li>
+        </ul>
       </Section>
     </Container>
   );

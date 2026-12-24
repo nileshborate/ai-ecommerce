@@ -95,8 +95,26 @@ Header: logo, a real search `<form>` (min. 2 characters), "All categories" mega-
   (`offset = server_time − time the answer arrived`). At midnight the data is fetched again.
 - **Best Sellers** (most reviewed for now; real order counts after checkout), **New Arrivals**.
 - Each row is a `ProductRail`: scroll-snap row, arrow buttons call `scrollBy` (laptop only).
-  `ProductTile` is the small card (becomes the full `ProductCard` in Episode 044).
 - **Top Brands**: `BrandStrip`, initials + colour from the name, links to `/search?brand=…`.
+
+## Product card (Episode 044)
+
+`ProductCard` (`src/components/product/`) is the ONE card used by the homepage rows,
+`/c/:slug` and `/search` (through `ProductGrid`: 2 / 3 / 4 columns). Change it once, every page follows.
+
+- Image: lazy loaded, grey "No image" box when missing or broken, the second photo fades in on hover.
+- Brand, name (2 lines max: `line-clamp-2`), rating or "No reviews yet", `Price` (MRP crossed out, % off).
+  `mt-auto` keeps every price on the same line in a row.
+- Badges: "Out of stock" (image greyed), "Only 3 left" (stock ≤ 5), "40% off" on Deals of the Day.
+- **Stretched link**: the title is the `Link`; its `::after` covers the whole card, so the card is
+  clickable without putting a button inside an `<a>`. The `WishlistButton` sits above it (`z-10`) and is
+  last in the HTML, so Tab reaches the name first, then the heart.
+- Effects: lift + shadow on hover (laptops), small press on tap (`active:scale-[0.98]`), focus ring
+  around the whole card (`has-[a:focus-visible]`), no movement with reduced motion.
+- **Wishlist** (`src/features/wishlist/useWishlist.ts`): product ids in `localStorage`, shared through
+  `useSyncExternalStore`; the header heart (`WishlistLink`) shows the count; other tabs stay in sync.
+  Episode 051 moves it to the server; components keep calling `useWishlist()`.
+- `ProductCardSkeleton` has the same size, so nothing jumps while loading. `/design` shows every card state.
 
 ## Design tokens
 
@@ -148,10 +166,11 @@ frontend/
     ├── styles/index.css    # Tailwind + design tokens
     ├── components/
     │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton, icons
+    │   ├── product/        # ProductCard, ProductGrid, WishlistButton (Episode 044)
     │   ├── layout/         # AppLayout, AppHeader, SearchBar, menus, BottomNav, Container
     │   ├── wireframe/      # Box: dashed wireframe block
     │   └── dev/            # development helpers (BreakpointBadge, ApiDemo)
-    ├── features/           # one folder per feature (catalog, cart, auth, ...)
+    ├── features/           # one folder per feature (cart, home, wishlist, ...)
     ├── hooks/              # reusable React hooks (useApiStatus, useDismiss)
     ├── lib/                # plain helpers: config, cn(), formatPrice()
     └── pages/              # one component per page (design/ = design system + wireframes)

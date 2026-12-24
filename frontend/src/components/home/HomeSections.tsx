@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
 import { useHome } from '@/api/queries';
+import { ProductCard } from '@/components/product/ProductCard';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { BrandStrip } from './BrandStrip';
 import { Countdown } from './Countdown';
 import { ProductRail, RailItem } from './ProductRail';
-import { ProductTile } from './ProductTile';
 
 // Episode 043: everything below the hero, from ONE request: GET /api/v1/home.
+// Episode 044: the rows show the reusable ProductCard.
 export function HomeSections() {
   const { data, error, isPending, refetch, dataUpdatedAt } = useHome();
 
@@ -45,7 +46,7 @@ export function HomeSections() {
       >
         {data.deals.items.map((p) => (
           <RailItem key={p.id}>
-            <ProductTile product={p} showDeal />
+            <ProductCard product={p} showDeal />
           </RailItem>
         ))}
       </ProductRail>
@@ -53,7 +54,7 @@ export function HomeSections() {
       <ProductRail title="Best Sellers">
         {data.best_sellers.map((p) => (
           <RailItem key={p.id}>
-            <ProductTile product={p} />
+            <ProductCard product={p} />
           </RailItem>
         ))}
       </ProductRail>
@@ -61,7 +62,7 @@ export function HomeSections() {
       <ProductRail title="New Arrivals">
         {data.new_arrivals.map((p) => (
           <RailItem key={p.id}>
-            <ProductTile product={p} />
+            <ProductCard product={p} />
           </RailItem>
         ))}
       </ProductRail>

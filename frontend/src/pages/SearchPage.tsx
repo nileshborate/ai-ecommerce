@@ -1,10 +1,12 @@
 import { Link, useSearchParams } from 'react-router';
 import { useProducts } from '@/api/queries';
+import { ProductGrid } from '@/components/product/ProductGrid';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
-import { Skeleton } from '@/components/ui/Skeleton';
 import { PlaceholderPage } from './PlaceholderPage';
 
+// Episode 041: /search?q=... The word lives in the URL, so Back, reload and sharing work.
 // The full search page (filters, suggestions) comes in Episode 048.
+// Episode 044: results show as ProductCards in a grid.
 // Episode 043: /search?brand=Philips also works (the Top Brands links on the homepage).
 export function SearchPage() {
   const [params] = useSearchParams();
@@ -28,18 +30,14 @@ export function SearchPage() {
           Type at least 2 characters in the search bar.
         </p>
       )}
-      {valid && isPending && <Skeleton className="h-24 w-full max-w-md" />}
+      {valid && isPending && <ProductGrid loading />}
       {valid && error && (
         <ErrorMessage error={error} onRetry={() => void refetch()} />
       )}
       {valid && data && (
         <>
           <p className="text-body font-semibold">{data.total} products found</p>
-          <ul className="list-disc pl-5 text-body">
-            {data.items.map((product) => (
-              <li key={product.id}>{product.name}</li>
-            ))}
-          </ul>
+          <ProductGrid products={data.items} />
         </>
       )}
       <Link to="/search?q=yoga" className="text-caption text-muted">

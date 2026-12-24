@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Container } from '@/components/layout/Container';
 import { Card } from '@/components/ui/Card';
+import { useWishlist } from '@/features/wishlist/useWishlist';
 
 // Episode 041: every link in the header already has a page. Pages that come later show
 // which episode builds them, so no link ever leads to an empty screen.
@@ -41,3 +42,18 @@ export const AccountPage = () => (
 export const ProductPage = () => (
   <PlaceholderPage title="Product details" episode="Episodes 046–047" />
 ); // Episode 043: /p/12
+
+// Episode 044: the header heart links here. The real wishlist page (saved on the server) is Episode 051.
+export function WishlistPage() {
+  const { count } = useWishlist();
+  return (
+    <PlaceholderPage
+      title="Your wishlist"
+      episode="Episode 051 (wishlist table + API)"
+    >
+      <p className="text-body font-semibold">
+        {count} {count === 1 ? 'product' : 'products'} saved in this browser
+      </p>
+    </PlaceholderPage>
+  );
+}

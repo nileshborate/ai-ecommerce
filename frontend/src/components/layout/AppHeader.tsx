@@ -7,6 +7,7 @@ import { cn } from '@/lib/cn';
 import { config } from '@/lib/config';
 import { AccountMenu } from './AccountMenu';
 import { CartLink } from './CartLink';
+import { WishlistLink } from './WishlistLink';
 import { CategoryMenu } from './CategoryMenu';
 import { MobileMenu } from './MobileMenu';
 import { SearchBar } from './SearchBar';
@@ -47,6 +48,7 @@ export function AppHeader() {
           <div className="hidden md:block">
             <AccountMenu />
           </div>
+          <WishlistLink /> {/* Episode 044 */}
           <CartLink />
         </div>
       </Container>

@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import type { ReactNode } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from '@/components/ui/icons';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { ProductCardSkeleton } from '@/components/product/ProductCard';
 
 interface ProductRailProps {
   title: string;
@@ -62,10 +62,8 @@ export function ProductRail({
       >
         {loading
           ? Array.from({ length: 6 }, (_, i) => (
-              <li key={i} className="w-40 shrink-0 md:w-48">
-                <Skeleton className="aspect-square w-full" />
-                <Skeleton className="mt-2 h-4 w-3/4" />
-                <Skeleton className="mt-2 h-4 w-1/2" />
+              <li key={i} className="w-44 shrink-0 md:w-52">
+                <ProductCardSkeleton />
               </li>
             ))
           : children}
@@ -74,7 +72,7 @@ export function ProductRail({
   );
 }
 
-// One cell of the row: fixed width, snaps into place.
+// One cell of the row: fixed width, snaps into place. (Episode 044: a bit wider for the full card.)
 export function RailItem({ children }: { children: ReactNode }) {
-  return <li className="w-40 shrink-0 snap-start md:w-48">{children}</li>;
+  return <li className="w-44 shrink-0 snap-start md:w-52">{children}</li>;
 }
