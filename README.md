@@ -2,18 +2,18 @@
 
 ShopSphere is the educational, full-stack e-commerce project developed step by step in the **Nilesh Technology — AI Ecommerce: Zero to Production** series. We will implement a customer storefront, administration workflows, a Python API, PostgreSQL storage, payment integration, and AI-powered shopping features over successive episodes.
 
-> **Current progress (Episode 041, version 0.28.0):** The FastAPI backend is complete through Phase 6: products, categories and images on PostgreSQL, JWT login with refresh tokens, roles, email verification, password reset, Google login, admin two-factor login, rate limiting and an audit log (326 tests). Phase 7 starts the React storefront: Episode 038 set up React + TypeScript + Vite + Tailwind CSS with design tokens; Episode 039 designs the storefront: wireframes, colours, type scale and the first components (see `docs/EP039_Storefront_UI_Design.md`); Episode 040 adds a typed API client: TypeScript types generated from the OpenAPI spec, React Query and one error handler; Episode 041 adds React Router, the store header (search, category mega-menu, account menu, cart badge) and the phone menu + bottom nav. Cart, orders, payments, AI and deployment come later.
+> **Current progress (Episode 042, version 0.29.0):** The FastAPI backend is complete through Phase 6: products, categories and images on PostgreSQL, JWT login with refresh tokens, roles, email verification, password reset, Google login, admin two-factor login, rate limiting and an audit log (326 tests). Phase 7 starts the React storefront: Episode 038 set up React + TypeScript + Vite + Tailwind CSS with design tokens; Episode 039 designs the storefront: wireframes, colours, type scale and the first components (see `docs/EP039_Storefront_UI_Design.md`); Episode 040 adds a typed API client: TypeScript types generated from the OpenAPI spec, React Query and one error handler; Episode 041 adds React Router, the store header (search, category mega-menu, account menu, cart badge) and the phone menu + bottom nav; Episode 042 builds the homepage hero: an auto-sliding banner carousel, a category icon strip and offer strips. Cart, orders, payments, AI and deployment come later.
 
 ## Technologies
 
-| Layer       | Technology                        | Current state                                 |
-| ----------- | --------------------------------- | --------------------------------------------- |
-| Backend API | Python, FastAPI, Uvicorn          | Built in Episodes 014–037                     |
-| Frontend    | React, TypeScript, Vite, Tailwind | 038 setup • 039 design • 040 API • 041 header |
-| Database    | PostgreSQL, SQLAlchemy, Alembic   | In use since Episode 018                      |
-| Payment     | Razorpay                          | Planned                                       |
-| AI          | LLMs, embeddings, semantic search | Planned                                       |
-| Deployment  | Docker, AWS, CI/CD                | Planned                                       |
+| Layer       | Technology                        | Current state                                            |
+| ----------- | --------------------------------- | -------------------------------------------------------- |
+| Backend API | Python, FastAPI, Uvicorn          | Built in Episodes 014–037                                |
+| Frontend    | React, TypeScript, Vite, Tailwind | 038 setup • 039 design • 040 API • 041 header • 042 hero |
+| Database    | PostgreSQL, SQLAlchemy, Alembic   | In use since Episode 018                                 |
+| Payment     | Razorpay                          | Planned                                                  |
+| AI          | LLMs, embeddings, semantic search | Planned                                                  |
+| Deployment  | Docker, AWS, CI/CD                | Planned                                                  |
 
 ## Repository layout
 
@@ -52,7 +52,7 @@ Some directories or files may be introduced gradually in later lessons. `backend
 
 **Backend (available after Episode 014 setup):** See [`backend/README.md`](backend/README.md). Its local API will use `http://127.0.0.1:8000`, and its interactive documentation will use `http://127.0.0.1:8000/docs` when the server is running.
 
-**Frontend (Episodes 038–041):** See [`frontend/README.md`](frontend/README.md). `npm run dev` in `frontend/` serves the storefront at `http://localhost:5173`; `/api` calls go through the Vite proxy to the backend.
+**Frontend (Episodes 038–042):** See [`frontend/README.md`](frontend/README.md). `npm run dev` in `frontend/` serves the storefront at `http://localhost:5173`; `/api` calls go through the Vite proxy to the backend.
 
 ## Development workflow
 
