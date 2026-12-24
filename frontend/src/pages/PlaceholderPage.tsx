@@ -37,3 +37,7 @@ export const AccountPage = () => (
     episode="Episodes 052–053 (login, register, My Account)"
   />
 );
+
+export const ProductPage = () => (
+  <PlaceholderPage title="Product details" episode="Episodes 046–047" />
+); // Episode 043: /p/12

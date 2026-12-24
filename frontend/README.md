@@ -55,16 +55,17 @@ src/api/queryClient.ts  cache rules: 30 s fresh, retry only 5xx / network errors
 React Router (`src/router.tsx`) maps every URL to a page. `AppLayout` draws the header and the
 phone bottom nav once; only the `<Outlet />` changes, so menus and the cart count never reload.
 
-| URL                 | Page                                                                    | Built fully in         |
-| ------------------- | ----------------------------------------------------------------------- | ---------------------- |
-| `/`                 | homepage: hero carousel, category strip, offers (042); product sections | 043                    |
-| `/categories`       | all categories (phone "Categories" tab)                                 | 041                    |
-| `/c/:slug`          | one category, e.g. `/c/electronics`                                     | 045                    |
-| `/search?q=…`       | search results                                                          | 048                    |
-| `/cart`, `/account` | placeholders                                                            | cart episodes, 052–053 |
-| `/design`           | design system + wireframes                                              | 039                    |
-| `/dev`              | the old setup-check page (API status, Add to Cart test)                 | 038–042                |
-| anything else       | 404 page                                                                | 041                    |
+| URL                              | Page                                                                                                       | Built fully in         |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `/`                              | homepage: hero carousel, category strip, offers (042); deals, best sellers, new arrivals, top brands (043) | 042–043                |
+| `/categories`                    | all categories (phone "Categories" tab)                                                                    | 041                    |
+| `/c/:slug`                       | one category, e.g. `/c/electronics`                                                                        | 045                    |
+| `/search?q=…`, `/search?brand=…` | search results (brand: from Top Brands)                                                                    | 048                    |
+| `/p/:id`                         | product details (placeholder)                                                                              | 046–047                |
+| `/cart`, `/account`              | placeholders                                                                                               | cart episodes, 052–053 |
+| `/design`                        | design system + wireframes                                                                                 | 039                    |
+| `/dev`                           | the old setup-check page (API status, Add to Cart test)                                                    | 038–042                |
+| anything else                    | 404 page                                                                                                   | 041                    |
 
 Header: logo, a real search `<form>` (min. 2 characters), "All categories" mega-menu from
 `/api/v1/categories/tree`, account menu, cart link with badge. Phones: hamburger menu
@@ -83,6 +84,19 @@ Header: logo, a real search `<form>` (min. 2 characters), "All categories" mega-
 - **CategoryStrip**: round icons from `/api/v1/categories/tree` (same cache as the mega-menu).
   The slug → icon map is in `src/features/home/categoryIcons.tsx`; unknown slugs get a box icon.
 - **OfferStrip**: four sample promises (free delivery, bank discount, returns, cash on delivery).
+
+## Homepage sections (Episode 043)
+
+`HomeSections` (`src/components/home/`) loads everything below the hero with ONE request,
+`GET /api/v1/home` (`useHome()` in `src/api/queries.ts`, fresh for 1 minute).
+
+- **Deals of the Day**: biggest discounts first, with a `Countdown`. The END time and the server's
+  clock come from the backend; `hooks/useCountdown.ts` corrects a wrong computer clock
+  (`offset = server_time − time the answer arrived`). At midnight the data is fetched again.
+- **Best Sellers** (most reviewed for now; real order counts after checkout), **New Arrivals**.
+- Each row is a `ProductRail`: scroll-snap row, arrow buttons call `scrollBy` (laptop only).
+  `ProductTile` is the small card (becomes the full `ProductCard` in Episode 044).
+- **Top Brands**: `BrandStrip`, initials + colour from the name, links to `/search?brand=…`.
 
 ## Design tokens
 

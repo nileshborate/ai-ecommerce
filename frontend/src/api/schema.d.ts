@@ -571,6 +571,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Home
+         * @description Episode 043: everything the storefront homepage needs, in one request:
+         *     Deals of the Day (with the end time), Best Sellers, New Arrivals and Top Brands.
+         */
+        get: operations["get_home_api_v1_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -637,6 +658,13 @@ export interface components {
              * Format: password
              */
             client_secret?: string | null;
+        };
+        /** BrandCount */
+        BrandCount: {
+            /** Name */
+            name: string;
+            /** Product Count */
+            product_count: number;
         };
         /**
          * CategoryCreate
@@ -706,6 +734,19 @@ export interface components {
             new_password: string;
         };
         /**
+         * Deals
+         * @description Deals of the Day + when they end. The END time comes from the server, never the browser.
+         */
+        Deals: {
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /** Items */
+            items: components["schemas"]["ProductRead"][];
+        };
+        /**
          * ForgotPassword
          * @description Body for POST /auth/forgot-password (Episode 033).
          */
@@ -729,6 +770,21 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HomeRead */
+        HomeRead: {
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            deals: components["schemas"]["Deals"];
+            /** Best Sellers */
+            best_sellers: components["schemas"]["ProductRead"][];
+            /** New Arrivals */
+            new_arrivals: components["schemas"]["ProductRead"][];
+            /** Top Brands */
+            top_brands: components["schemas"]["BrandCount"][];
         };
         /** Message */
         Message: {
@@ -2470,6 +2526,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_home_api_v1_home_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeRead"];
                 };
             };
         };

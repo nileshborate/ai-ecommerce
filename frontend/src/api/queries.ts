@@ -8,6 +8,7 @@ export const queryKeys = {
   product: (id: number) => ['products', 'detail', id] as const,
   categories: () => ['categories'] as const,
   categoryTree: () => ['categories', 'tree'] as const,
+  home: () => ['home'] as const,
 };
 
 // GET /api/v1/products: a page of products. The answer type comes from the OpenAPI spec.
@@ -50,5 +51,15 @@ export function useCategoryTree() {
     queryFn: ({ signal }) =>
       unwrap(api.GET('/api/v1/categories/tree', { signal })),
     staleTime: 5 * 60_000,
+  });
+}
+
+// Episode 043: GET /api/v1/home — deals, best sellers, new arrivals and top brands in ONE request.
+// Fresh for 1 minute: the homepage is visited often, the numbers change slowly.
+export function useHome() {
+  return useQuery({
+    queryKey: queryKeys.home(),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/home', { signal })),
+    staleTime: 60_000,
   });
 }

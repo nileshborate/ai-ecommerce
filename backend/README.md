@@ -721,3 +721,19 @@ Tests: 308 (new: `test_two_factor.py`).
 Tests: 326 (new: `test_security_hardening.py`).
 
 Return to the [project overview](../README.md).
+
+## Episode 043 — Homepage API (version 0.30.0)
+
+`GET /api/v1/home` returns everything the storefront homepage needs in **one** request
+(`routers/home.py` → `services/home_service.py` → four small queries in `product_repository.py`).
+
+| Field           | What                                       | Query                                                                            |
+| --------------- | ------------------------------------------ | -------------------------------------------------------------------------------- |
+| `server_time`   | the server's clock                         | lets the browser correct a wrong computer clock                                  |
+| `deals.ends_at` | next midnight, India time (+05:30, no DST) | the countdown's END comes from the server                                        |
+| `deals.items`   | 10 biggest discounts, in stock             | `ORDER BY (mrp - price) / mrp DESC`                                              |
+| `best_sellers`  | 10 most reviewed, in stock                 | `ORDER BY rating_count DESC` (orders later: `SUM(quantity) GROUP BY product_id`) |
+| `new_arrivals`  | 10 newest, in stock                        | `ORDER BY created_at DESC`                                                       |
+| `top_brands`    | 8 brands with most products                | `GROUP BY brand ORDER BY COUNT(*) DESC, brand`                                   |
+
+Tests: `tests/test_home.py` (8 tests, 334 in total).

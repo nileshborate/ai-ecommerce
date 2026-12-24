@@ -6,6 +6,7 @@ import {
   HeadphonesIcon,
   KeyboardIcon,
   KitchenIcon,
+  LeafIcon,
   PenIcon,
   PhoneIcon,
   ShirtIcon,
@@ -23,6 +24,8 @@ const ICONS: Record<string, ComponentType> = {
   'sports-fitness': DumbbellIcon,
   audio: HeadphonesIcon,
   'computer-accessories': KeyboardIcon,
+  headphones: HeadphonesIcon, // Episode 043: the slugs we saw in EP042's recording
+  garden: LeafIcon,
 };
 
 export function CategoryIcon({ slug }: { slug: string }) {

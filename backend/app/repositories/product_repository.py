@@ -57,3 +57,46 @@ def add(db: Session, product: Product) -> Product:
 
 def delete(db: Session, product: Product) -> None:
     db.delete(product)
+    
+    
+    
+# ---------------------------------------------------------------------------
+# Episode 043: queries for the homepage sections (GET /api/v1/home).
+# Each one returns a short list: the homepage shows a few products per row.
+# ---------------------------------------------------------------------------
+def _on_sale_now() -> Select:
+    """Active products a shopper can buy right now (in stock)."""
+    return select(Product).where(Product.is_active.is_(True), Product.stock > 0)
+ 
+ 
+def top_deals(db: Session, limit: int) -> list[Product]:
+    """Deals of the Day: the biggest discounts (MRP above the price), biggest first."""
+    stmt = _on_sale_now().where(Product.mrp > Product.price).order_by(*SORTS[ProductSort.discount]).limit(limit)
+    return list(db.scalars(stmt).unique())
+ 
+ 
+def best_sellers(db: Session, limit: int) -> list[Product]:
+    """Best Sellers. We have no orders yet (they come in the checkout phase), so for now the
+    most-reviewed products stand in for the most-bought ones. Later this becomes:
+    SELECT product_id, SUM(quantity) FROM order_items GROUP BY product_id ORDER BY 2 DESC."""
+    stmt = _on_sale_now().order_by(*SORTS[ProductSort.popularity]).limit(limit)
+    return list(db.scalars(stmt).unique())
+ 
+ 
+def new_arrivals(db: Session, limit: int) -> list[Product]:
+    """New Arrivals: the newest products first."""
+    stmt = _on_sale_now().order_by(*SORTS[ProductSort.newest]).limit(limit)
+    return list(db.scalars(stmt).unique())
+ 
+ 
+def top_brands(db: Session, limit: int) -> list[tuple[str, int]]:
+    """Top Brands: brands with the most active products → [(brand, product_count), ...]."""
+    count = func.count(Product.id)
+    stmt = (
+        select(Product.brand, count)
+        .where(Product.is_active.is_(True), Product.brand.is_not(None))
+        .group_by(Product.brand)
+        .order_by(count.desc(), Product.brand)   # same count → alphabetical, so the order never jumps
+        .limit(limit)
+    )
+    return [(brand, n) for brand, n in db.execute(stmt).all()]

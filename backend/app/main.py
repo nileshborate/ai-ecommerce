@@ -6,7 +6,7 @@ from .core.config import settings
 from .core.errors import register_error_handlers
 from .core.logging import setup_logging
 from .core.middleware import register_middleware
-from .routers import audit_logs, auth, categories, product_images, products, system
+from .routers import audit_logs, auth, categories, home, product_images, products, system
 
 setup_logging(settings.log_level, settings.log_format)
 
@@ -45,3 +45,4 @@ app.include_router(product_images.router, prefix=settings.api_prefix)
 app.include_router(categories.router, prefix=settings.api_prefix)
 app.include_router(auth.router, prefix=settings.api_prefix)
 app.include_router(audit_logs.router, prefix=settings.api_prefix)   # Episode 037
+app.include_router(home.router, prefix=settings.api_prefix)   # Episode 043

@@ -168,3 +168,10 @@ export const CashIcon = () => (
     <circle cx="12" cy="12" r="3" />
   </Icon>
 );
+// Episode 043: garden category
+export const LeafIcon = () => (
+  <Icon>
+    <path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z" />
+    <path d="M5 19l8-8" />
+  </Icon>
+);
