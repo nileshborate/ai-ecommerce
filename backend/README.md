@@ -737,3 +737,10 @@ Return to the [project overview](../README.md).
 | `top_brands`    | 8 brands with most products                | `GROUP BY brand ORDER BY COUNT(*) DESC, brand`                                   |
 
 Tests: `tests/test_home.py` (8 tests, 334 in total).
+
+## Episode 044 — Product card (version 0.31.0)
+
+Frontend-only episode: the reusable `ProductCard` uses the fields `GET /api/v1/products` and
+`GET /api/v1/home` already return (`main_image_url`, `images`, `brand`, `rating`, `rating_count`,
+`price`, `mrp`, `discount_percent`, `stock`, `in_stock`). No API change; only `backend/VERSION` → 0.31.0.
+The wishlist heart is saved in the browser for now; the wishlist table + API come in Episode 051.
