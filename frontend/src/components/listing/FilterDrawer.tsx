@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { CloseIcon } from '@/components/ui/icons';
+import { useModalDialog } from '@/hooks/useModalDialog';
 
 interface FilterDrawerProps {
   open: boolean;
@@ -19,24 +20,7 @@ export function FilterDrawer({
   footer,
   children,
 }: FilterDrawerProps) {
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const html = document.documentElement;
-    const before = html.style.overflow;
-    html.style.overflow = 'hidden'; // scroll lock while the drawer is open
-    return () => {
-      html.style.overflow = before;
-    };
-  }, [open]);
+  const ref = useModalDialog(open); // Episode 046: showModal + scroll lock moved into a hook
 
   return (
     <dialog

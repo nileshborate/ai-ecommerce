@@ -764,3 +764,23 @@ New `GET /api/v1/products/facets` (same filters) — what the filter sidebar sho
 - The route is declared before `/{product_id}`: routes are matched top to bottom.
 
 Tests: `tests/test_listing.py` (11 tests, 345 in total).
+
+## Episode 046 — Product details page (version 0.33.0)
+
+- `ProductRead` gets a computed `slug` ("Levi's Denim Jeans" → `levis-denim-jeans`). Not stored: the
+  store URL is `/p/{slug}-{id}` and only the id is used to load the product.
+- New router `routers/product_page.py` (rules in `services/product_page_service.py`):
+
+| Endpoint                                            | Answer                                                                         |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /api/v1/products/{id}/offers`                  | bank offer (10%, max ₹1,000, from ₹1,000), no cost EMI (from ₹3,000), delivery |
+| `GET /api/v1/products/{id}/delivery?pincode=411039` | deliverable, city, days, `delivery_date`, fee, cash on delivery, message       |
+
+- Pincode: 6 digits, not starting with 0 (`422` otherwise) — checked again on the server, because
+  anyone can call the API without our page. `9xxxxx` (Army Post Office) and out-of-stock products are
+  not deliverable. Pune 1 day, Mumbai 2, rest of Maharashtra/Gujarat 3, rest of India 5; Sundays are
+  skipped. Free delivery from ₹499, else ₹40. Cash on delivery up to ₹10,000.
+- "Today" is India time (UTC+05:30) and lives in `today()`, so tests can use a fixed date.
+- These are simple rules for now; Episode 125 adds a real `serviceable_pincodes` table.
+
+Tests: `tests/test_product_page.py` (22 tests, 367 in total).

@@ -40,7 +40,7 @@ export function SetupCheckPage() {
             size on this page comes from our design tokens.
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button onClick={() => cart.add()}>Add to Cart</Button>
+            <Button onClick={() => cart.add(1)}>Add to Cart</Button>
             <Button variant="accent">Buy Now</Button>
             <Button variant="outline">Wishlist</Button>
           </div>

@@ -6,9 +6,10 @@ import { Price } from '@/components/ui/Price';
 import { Rating } from '@/components/ui/Rating';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
+import { productPath } from '@/lib/productUrl';
 import { WishlistButton } from './WishlistButton';
 
-const LOW_STOCK = 5; // "Only 3 left" below this number
+export const LOW_STOCK = 5; // "Only 3 left" below this number (Episode 046: the product page too)
 
 interface ProductCardProps {
   product: Product;
@@ -23,7 +24,7 @@ interface ProductCardProps {
 // Instead the TITLE is the link, and its ::after layer is stretched over the whole card
 // ("stretched link"). The heart sits above that layer with z-10, so it gets its own clicks.
 export function ProductCard({ product, showDeal = false }: ProductCardProps) {
-  const url = `/p/${product.id}`;
+  const url = productPath(product); // Episode 046: /p/boat-airdopes-141-12
   const second = product.images.find((img) => !img.is_main)?.url; // shown on hover, if there is one
   const lowStock = product.in_stock && product.stock <= LOW_STOCK;
   return (

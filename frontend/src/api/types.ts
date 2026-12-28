@@ -12,6 +12,9 @@ export type CategoryNode = Schemas['CategoryTree'];
 export type HomeData = Schemas['HomeRead']; // Episode 043: GET /api/v1/home
 export type BrandCount = Schemas['BrandCount'];
 export type ProductFacets = Schemas['ProductFacets']; // Episode 045: brand counts + price range
+export type ProductImage = Schemas['ProductImageRead']; // Episode 046: the gallery
+export type Offer = Schemas['Offer']; // Episode 046: bank offer, EMI, free delivery
+export type DeliveryEstimate = Schemas['DeliveryEstimate']; // Episode 046: pincode check
 
 // The query string of GET /api/v1/products: page, size, category, q, sort ...
 export type ProductQuery = NonNullable<

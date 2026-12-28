@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { api, unwrap } from './client';
+import { ApiError } from './errors';
 import type { ProductQuery } from './types';
 
 // Query keys in one place, so the same data always has the same key (= one cache entry).
@@ -10,6 +11,9 @@ export const queryKeys = {
   categoryTree: () => ['categories', 'tree'] as const,
   home: () => ['home'] as const,
   facets: (query: ProductQuery) => ['products', 'facets', query] as const,
+  offers: (id: number) => ['products', 'detail', id, 'offers'] as const,
+  delivery: (id: number, pincode: string) =>
+    ['products', 'detail', id, 'delivery', pincode] as const,
 };
 
 // GET /api/v1/products: a page of products. The answer type comes from the OpenAPI spec.
@@ -23,16 +27,20 @@ export function useProducts(query: ProductQuery = {}) {
 }
 
 // GET /api/v1/products/{product_id}
-export function useProduct(id: number) {
+// Episode 046: id null (a bad URL) = do not ask the server at all.
+export function useProduct(id: number | null) {
   return useQuery({
-    queryKey: queryKeys.product(id),
+    queryKey: queryKeys.product(id ?? 0),
+    enabled: id !== null,
     queryFn: ({ signal }) =>
       unwrap(
         api.GET('/api/v1/products/{product_id}', {
-          params: { path: { product_id: id } },
+          params: { path: { product_id: id ?? 0 } },
           signal,
         }),
       ),
+    retry: (count, error) =>
+      !(error instanceof ApiError && error.status === 404) && count < 2, // 404 will not change: do not retry
   });
 }
 
@@ -74,5 +82,41 @@ export function useProductFacets(query: ProductQuery = {}) {
       unwrap(api.GET('/api/v1/products/facets', { params: { query }, signal })),
     placeholderData: keepPreviousData,
     staleTime: 60_000,
+  });
+}
+
+// Episode 046: GET /api/v1/products/{id}/offers — the offers box on the product page.
+export function useProductOffers(id: number) {
+  return useQuery({
+    queryKey: queryKeys.offers(id),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/{product_id}/offers', {
+          params: { path: { product_id: id } },
+          signal,
+        }),
+      ),
+    staleTime: 5 * 60_000,
+  });
+}
+
+// Episode 046: GET /api/v1/products/{id}/delivery?pincode=411039 — runs only when
+// the shopper pressed Check with a valid pincode (pincode null = not asked yet).
+export function useDeliveryEstimate(id: number, pincode: string | null) {
+  return useQuery({
+    queryKey: queryKeys.delivery(id, pincode ?? ''),
+    enabled: pincode !== null,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/{product_id}/delivery', {
+          params: {
+            path: { product_id: id },
+            query: { pincode: pincode ?? '' },
+          },
+          signal,
+        }),
+      ),
+    staleTime: 10 * 60_000,
+    retry: false, // a 422 (bad pincode) will not fix itself
   });
 }

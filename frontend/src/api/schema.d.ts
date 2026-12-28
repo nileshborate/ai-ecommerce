@@ -612,6 +612,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{product_id}/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product Offers
+         * @description Store offers for this product (bank offer, EMI, free delivery) with how much each saves.
+         */
+        get: operations["product_offers_api_v1_products__product_id__offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product Delivery
+         * @description Can we deliver this product to this pincode, and by which date?
+         */
+        get: operations["product_delivery_api_v1_products__product_id__delivery_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -767,6 +807,34 @@ export interface components {
             items: components["schemas"]["ProductRead"][];
         };
         /**
+         * DeliveryEstimate
+         * @description GET /products/{id}/delivery?pincode=411039 — can we deliver it there, and when?
+         */
+        DeliveryEstimate: {
+            /** Pincode */
+            pincode: string;
+            /** Deliverable */
+            deliverable: boolean;
+            /** City */
+            city?: string | null;
+            /** Days */
+            days?: number | null;
+            /** Delivery Date */
+            delivery_date?: string | null;
+            /**
+             * Delivery Fee
+             * @default 0
+             */
+            delivery_fee: string;
+            /**
+             * Cod Available
+             * @default false
+             */
+            cod_available: boolean;
+            /** Message */
+            message: string;
+        };
+        /**
          * ForgotPassword
          * @description Body for POST /auth/forgot-password (Episode 033).
          */
@@ -811,6 +879,21 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** Offer */
+        Offer: {
+            kind: components["schemas"]["OfferKind"];
+            /** Title */
+            title: string;
+            /** Detail */
+            detail: string;
+            /** You Save */
+            you_save?: string | null;
+        };
+        /**
+         * OfferKind
+         * @enum {string}
+         */
+        OfferKind: "bank" | "emi" | "delivery";
         /** Page[AuditLogRead] */
         Page_AuditLogRead_: {
             /** Items */
@@ -1007,6 +1090,11 @@ export interface components {
              * @description How much the customer saves: MRP - price.
              */
             readonly savings: string;
+            /**
+             * Slug
+             * @description Episode 046: made from the name, never stored. The URL is /p/{slug}-{id}.
+             */
+            readonly slug: string;
             /**
              * Main Image Url
              * @description URL of the main image (the store's product card shows this one).
@@ -2623,6 +2711,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeRead"];
+                };
+            };
+        };
+    };
+    product_offers_api_v1_products__product_id__offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Offer"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_delivery_api_v1_products__product_id__delivery_get: {
+        parameters: {
+            query: {
+                /** @description 6-digit Indian pincode, e.g. 411039 */
+                pincode: string;
+            };
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -4,8 +4,20 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validat
 from .category import CategoryRead
 from .product_image import ProductImageRead
 from enum import Enum
+
+import re
+import unicodedata
+
 SKU_PATTERN = r"^[A-Z0-9-]+$"
 DESCRIPTION_MAX = 5000   # Episode 037: about two pages of text, plenty for a product
+
+def make_slug(text: str, max_length: int = 80) -> str:
+    """Episode 046: "Levi's Denim Jeans" → "levis-denim-jeans" (the readable part of a product URL)."""
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()  # é → e
+    text = text.lower().replace("'", "")                       # levi's → levis (not levi-s)
+    text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")        # everything else → one dash
+    return text[:max_length].rstrip("-") or "product"
+
 
 class ProductCreate(BaseModel):
     """Data the client sends to create (POST) or replace (PUT) a product."""
@@ -95,6 +107,12 @@ class ProductRead(BaseModel):
     def savings(self) -> Decimal:
         """How much the customer saves: MRP - price."""
         return self.mrp - self.price
+    
+    @computed_field
+    @property
+    def slug(self) -> str:
+        """Episode 046: made from the name, never stored. The URL is /p/{slug}-{id}."""
+        return make_slug(self.name)
     
     @computed_field
     @property

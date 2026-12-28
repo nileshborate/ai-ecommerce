@@ -6,12 +6,8 @@ import { DesignSystemPage } from '@/pages/design/DesignSystemPage';
 import { HomePage } from '@/pages/HomePage';
 import { SetupCheckPage } from '@/pages/dev/SetupCheckPage';
 import { NotFoundPage, RouteError } from '@/pages/NotFoundPage';
-import {
-  AccountPage,
-  CartPage,
-  ProductPage,
-  WishlistPage,
-} from '@/pages/PlaceholderPage';
+import { AccountPage, CartPage, WishlistPage } from '@/pages/PlaceholderPage';
+import { ProductPage } from '@/pages/ProductPage';
 import { SearchPage } from '@/pages/SearchPage';
 
 // Episode 041: every URL of the store in one list. Client-side routing: clicking a link
@@ -25,7 +21,7 @@ export const router = createBrowserRouter([
       { path: 'categories', element: <CategoriesPage /> }, // /categories
       { path: 'c/:slug', element: <CategoryPage /> }, // /c/electronics
       { path: 'search', element: <SearchPage /> }, // /search?q=yoga
-      { path: 'p/:id', element: <ProductPage /> }, // Episode 043: /p/12 (product page: EP046)
+      { path: 'p/:slugId', element: <ProductPage /> }, // Episode 046: /p/boat-airdopes-141-12
       { path: 'cart', element: <CartPage /> },
       { path: 'wishlist', element: <WishlistPage /> }, // Episode 044 (real page: EP051)
       { path: 'account', element: <AccountPage /> },

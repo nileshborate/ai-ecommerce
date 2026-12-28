@@ -70,7 +70,7 @@ phone bottom nav once; only the `<Outlet />` changes, so menus and the cart coun
 Header: logo, a real search `<form>` (min. 2 characters), "All categories" mega-menu from
 `/api/v1/categories/tree`, account menu, cart link with badge. Phones: hamburger menu
 (categories) and a bottom nav (Home, Categories, Account, Cart). The cart count lives in
-`features/cart` (`CartProvider` + `useCart()`), so every component reads the same number.
+`features/cart` (`useCart()`), so every component reads the same number (Episode 046: kept in `localStorage`).
 
 ## Homepage hero (Episode 042)
 
@@ -135,6 +135,28 @@ the base query (`{ category }` or `{ q }`) differ.
 - The previous page stays on screen (faded) while the next one loads (`keepPreviousData`).
 - Product photos are grey placeholders (placehold.co) until admin image upload in Episode 076.
 
+## Product page (Episode 046)
+
+`/p/:slugId`, e.g. `/p/boat-airdopes-141-12` (`src/pages/ProductPage.tsx`, parts in `src/components/product-page/`).
+
+- **URL**: the words (`slug`, sent by the API) are for people and search engines; only the id at the end
+  loads the product (`src/lib/productUrl.ts`). Old links `/p/12` and renamed products are replaced by the
+  correct address (`navigate(..., { replace: true })`). Bad id → "Product not found".
+- **Gallery** (`ImageGallery`): thumbnails (point at one on a laptop), zoom into the spot under the mouse
+  (`transform-origin`), click/tap = full-screen `ImageViewer` (native `<dialog>`, ← → keys, swipe,
+  pinch-zoom). Phones: swipe + dots (`hooks/useSwipe.ts`). `hooks/useModalDialog.ts` is shared with the
+  filter drawer.
+- **Price block** (MRP crossed out, % off, "You save ₹…", taxes note), **stock badge** (In stock /
+  Only N left / Out of stock), **breadcrumbs** (Home › Electronics › Audio › product).
+- **Offers** from `GET /api/v1/products/{id}/offers`; hidden if that request fails (extra information).
+- **Delivery**: pincode format checked in the browser, delivery date from
+  `GET /api/v1/products/{id}/delivery?pincode=411039`; the last pincode is remembered.
+- **Add to Cart / Buy Now**: `useCart()` now stores `{ productId: quantity }` in `localStorage`
+  (`shopsphere.cart`, like the wishlist; two tabs stay in sync). Add to Cart becomes "Go to cart";
+  Buy Now goes to `/cart`. The server cart comes in Episode 056.
+- Part 2 (Episode 047): highlights, specifications, description, similar products, recently viewed,
+  sticky buy bar on phones.
+
 ## Design tokens
 
 All colours, the font, the five type sizes, the extra `xs` breakpoint, the card radius and
@@ -187,11 +209,12 @@ frontend/
     │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton, icons
     │   ├── product/        # ProductCard, ProductGrid, WishlistButton (Episode 044)
     │   ├── listing/        # ProductListing, FilterSidebar, SortBar, Pagination, FilterDrawer (Episode 045)
+    │   ├── product-page/   # ImageGallery, ImageViewer, PriceBlock, OffersList, DeliveryCheck, BuyButtons (Episode 046)
     │   ├── layout/         # AppLayout, AppHeader, SearchBar, menus, BottomNav, Container
     │   ├── wireframe/      # Box: dashed wireframe block
     │   └── dev/            # development helpers (BreakpointBadge, ApiDemo)
     ├── features/           # one folder per feature (cart, home, wishlist, ...)
-    ├── hooks/              # reusable React hooks (useApiStatus, useDismiss)
+    ├── hooks/              # reusable React hooks (useApiStatus, useDismiss, useModalDialog, useSwipe)
     ├── lib/                # plain helpers: config, cn(), formatPrice()
     └── pages/              # one component per page (design/ = design system + wireframes)
 ```
