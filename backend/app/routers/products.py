@@ -6,6 +6,7 @@ from ..db.session import get_db
 from ..schemas.common import Page
 from ..schemas.product import ProductCreate, ProductFilters, ProductPatch, ProductRead
 from ..services import product_service
+from ..schemas.listing import ProductFacets
 
 router = APIRouter(prefix="/products", tags=["Products"])
 
@@ -13,6 +14,12 @@ router = APIRouter(prefix="/products", tags=["Products"])
 def list_products(filters: Annotated[ProductFilters, Query()], db: Session = Depends(get_db)):
     """Store product list: filters, sort and pagination in one request."""
     return product_service.list_products(db, filters)
+
+# Episode 045: BEFORE "/{product_id}" — routes are checked top to bottom, and "facets" is not a number.
+@router.get("/facets", response_model=ProductFacets)
+def product_facets(filters: Annotated[ProductFilters, Query()], db: Session = Depends(get_db)):
+    """Brand counts and price range for the listing page filters (same filters as the list)."""
+    return product_service.get_facets(db, filters)
 
 @router.get("/{product_id}",response_model=ProductRead)
 def get_product(product_id:int = Path(gt=0), db: Session = Depends(get_db)):

@@ -1,48 +1,34 @@
-import { Link, useSearchParams } from 'react-router';
-import { useProducts } from '@/api/queries';
-import { ProductGrid } from '@/components/product/ProductGrid';
-import { ErrorMessage } from '@/components/ui/ErrorMessage';
+import { useSearchParams } from 'react-router';
+import { ProductListing } from '@/components/listing/ProductListing';
 import { PlaceholderPage } from './PlaceholderPage';
 
 // Episode 041: /search?q=... The word lives in the URL, so Back, reload and sharing work.
-// The full search page (filters, suggestions) comes in Episode 048.
-// Episode 044: results show as ProductCards in a grid.
-// Episode 043: /search?brand=Philips also works (the Top Brands links on the homepage).
+// Episode 043: /search?brand=Boat (the Top Brands links on the homepage).
+// Episode 045: search results use the same listing page: filters, sort and pages.
+// The full search (suggestions, typo tolerance) comes in Episode 048.
 export function SearchPage() {
   const [params] = useSearchParams();
   const q = (params.get('q') ?? '').trim();
-  const brand = (params.get('brand') ?? '').trim();
-  const valid = q.length >= 2 || brand.length > 0;
-  const query = brand ? { brand, size: 8 } : { q, size: 8 };
-  const { data, error, isPending, refetch } = useProducts(
-    valid ? query : { size: 1 },
-  );
-  const title = brand
-    ? `Brand: ${brand}`
-    : valid
-      ? `Results for "${q}"`
-      : 'Search';
+  const brands = params.getAll('brand');
 
-  return (
-    <PlaceholderPage title={title} episode="Episode 048 (full search)">
-      {!valid && (
+  if (q.length < 2 && brands.length === 0) {
+    return (
+      <PlaceholderPage title="Search" episode="Episode 048 (full search)">
         <p className="text-body">
           Type at least 2 characters in the search bar.
         </p>
-      )}
-      {valid && isPending && <ProductGrid loading />}
-      {valid && error && (
-        <ErrorMessage error={error} onRetry={() => void refetch()} />
-      )}
-      {valid && data && (
-        <>
-          <p className="text-body font-semibold">{data.total} products found</p>
-          <ProductGrid products={data.items} />
-        </>
-      )}
-      <Link to="/search?q=yoga" className="text-caption text-muted">
-        Example: /search?q=yoga
-      </Link>
-    </PlaceholderPage>
+      </PlaceholderPage>
+    );
+  }
+
+  // The brand is just one of the listing filters (it stays ticked in the sidebar).
+  const title =
+    q.length >= 2
+      ? `Results for "${q}"`
+      : brands.length === 1
+        ? brands[0]
+        : 'Brands';
+  return (
+    <ProductListing key={q} title={title} base={q.length >= 2 ? { q } : {}} />
   );
 }

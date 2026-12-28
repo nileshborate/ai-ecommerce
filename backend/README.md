@@ -738,9 +738,29 @@ Return to the [project overview](../README.md).
 
 Tests: `tests/test_home.py` (8 tests, 334 in total).
 
-## Episode 044 — Product card (version 0.31.0)
+## Episode 045 — Listing page filters (version 0.32.0)
 
-Frontend-only episode: the reusable `ProductCard` uses the fields `GET /api/v1/products` and
-`GET /api/v1/home` already return (`main_image_url`, `images`, `brand`, `rating`, `rating_count`,
-`price`, `mrp`, `discount_percent`, `stock`, `in_stock`). No API change; only `backend/VERSION` → 0.31.0.
-The wishlist heart is saved in the browser for now; the wishlist table + API come in Episode 051.
+(Episode 044 was frontend-only; `backend/VERSION` was not bumped there, so this episode bumps twice: 0.30.0 → 0.32.0.)
+
+`GET /api/v1/products` gets two filters:
+
+| Query                    | Meaning                                | SQL                                             |
+| ------------------------ | -------------------------------------- | ----------------------------------------------- |
+| `brand=Boat&brand=Sony`  | any of these brands (case-insensitive) | `lower(brand) IN ('boat', 'sony')`              |
+| `min_discount=25` (0–95) | 25% off or more                        | `(mrp - price) * 100 >= 25 * mrp` (no division) |
+
+New `GET /api/v1/products/facets` (same filters) — what the filter sidebar shows:
+
+```json
+{
+  "brands": [{ "name": "Boat", "product_count": 4 }],
+  "min_price": "1198.99",
+  "max_price": "2068.99"
+}
+```
+
+- Brand counts ignore the brand filter (ticking one brand must not hide the others).
+- The price range ignores the price filter (or the slider could never widen again).
+- The route is declared before `/{product_id}`: routes are matched top to bottom.
+
+Tests: `tests/test_listing.py` (11 tests, 345 in total).

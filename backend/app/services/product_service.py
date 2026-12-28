@@ -9,6 +9,8 @@ from ..repositories import product_repository as repo
 from ..schemas.common import Page
 from ..schemas.product import ProductCreate, ProductFilters, ProductPatch, ProductRead
 from . import audit_service
+from ..schemas.home import BrandCount
+from ..schemas.listing import ProductFacets
 
 # Child of the "shopsphere" logger: same handler, same format, same request id.
 logger = logging.getLogger("shopsphere.products")
@@ -28,6 +30,16 @@ def list_products(db: Session, filters: ProductFilters) -> Page[ProductRead]:
         size=filters.size,
         pages=math.ceil(total / filters.size),
     )
+
+def get_facets(db: Session, filters: ProductFilters) -> ProductFacets:
+    """Episode 045: brand counts + price range for the filter sidebar."""
+    lo, hi = repo.price_bounds(db, filters)
+    return ProductFacets(
+        brands=[BrandCount(name=b, product_count=n) for b, n in repo.brand_facets(db, filters)],
+        min_price=lo,
+        max_price=hi,
+    )
+
 
 def _ensure_category(db: Session, category_id: int) -> None:
     if db.get(Category, category_id) is None:

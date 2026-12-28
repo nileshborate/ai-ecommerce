@@ -9,6 +9,7 @@ export const queryKeys = {
   categories: () => ['categories'] as const,
   categoryTree: () => ['categories', 'tree'] as const,
   home: () => ['home'] as const,
+  facets: (query: ProductQuery) => ['products', 'facets', query] as const,
 };
 
 // GET /api/v1/products: a page of products. The answer type comes from the OpenAPI spec.
@@ -60,6 +61,18 @@ export function useHome() {
   return useQuery({
     queryKey: queryKeys.home(),
     queryFn: ({ signal }) => unwrap(api.GET('/api/v1/home', { signal })),
+    staleTime: 60_000,
+  });
+}
+
+// Episode 045: GET /api/v1/products/facets — the brand list with counts and the price range
+// for the filter sidebar. Same filters as the list; the old answer stays while the new one loads.
+export function useProductFacets(query: ProductQuery = {}) {
+  return useQuery({
+    queryKey: queryKeys.facets(query),
+    queryFn: ({ signal }) =>
+      unwrap(api.GET('/api/v1/products/facets', { params: { query }, signal })),
+    placeholderData: keepPreviousData,
     staleTime: 60_000,
   });
 }

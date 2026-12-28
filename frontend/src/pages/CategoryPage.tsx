@@ -1,34 +1,25 @@
 import { useParams } from 'react-router';
-import { useProducts } from '@/api/queries';
-import { ProductGrid } from '@/components/product/ProductGrid';
-import { ErrorMessage } from '@/components/ui/ErrorMessage';
-import { PlaceholderPage } from './PlaceholderPage';
+import { useCategoryTree } from '@/api/queries';
+import type { CategoryNode } from '@/api/types';
+import { ProductListing } from '@/components/listing/ProductListing';
 
 // Episode 041: /c/:slug, e.g. /c/electronics. useParams reads ":slug" from the URL.
-// Episode 044: the products now show as ProductCards in a grid.
-// The real listing page with filters and the product grid comes in Episode 045.
+// Episode 045: the real listing page — filters, sort, pages — for this category.
 export function CategoryPage() {
   const { slug = '' } = useParams();
-  const { data, error, isPending, refetch } = useProducts({
-    category: slug,
-    size: 8,
-  });
+  const { data: tree } = useCategoryTree();
+  const title = findName(tree ?? [], slug) ?? slug; // "Electronics" once the tree is loaded
 
-  return (
-    <PlaceholderPage
-      title={`Category: ${slug}`}
-      episode="Episode 045 (listing page)"
-    >
-      {isPending && <ProductGrid loading />}
-      {error && <ErrorMessage error={error} onRetry={() => void refetch()} />}
-      {data && (
-        <>
-          <p className="text-body font-semibold">
-            {data.total} products in this category
-          </p>
-          <ProductGrid products={data.items} />
-        </>
-      )}
-    </PlaceholderPage>
-  );
+  // key={slug}: a new category = a fresh listing (drawer closed, nothing left over)
+  return <ProductListing key={slug} title={title} base={{ category: slug }} />;
+}
+
+// The tree has parents with children: look in both levels.
+function findName(nodes: CategoryNode[], slug: string): string | undefined {
+  for (const node of nodes) {
+    if (node.slug === slug) return node.name;
+    const child = findName(node.children ?? [], slug);
+    if (child) return child;
+  }
+  return undefined;
 }

@@ -11,6 +11,7 @@ export type Category = Schemas['CategoryRead'];
 export type CategoryNode = Schemas['CategoryTree'];
 export type HomeData = Schemas['HomeRead']; // Episode 043: GET /api/v1/home
 export type BrandCount = Schemas['BrandCount'];
+export type ProductFacets = Schemas['ProductFacets']; // Episode 045: brand counts + price range
 
 // The query string of GET /api/v1/products: page, size, category, q, sort ...
 export type ProductQuery = NonNullable<

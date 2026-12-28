@@ -116,6 +116,25 @@ Header: logo, a real search `<form>` (min. 2 characters), "All categories" mega-
   Episode 051 moves it to the server; components keep calling `useWishlist()`.
 - `ProductCardSkeleton` has the same size, so nothing jumps while loading. `/design` shows every card state.
 
+## Listing page (Episode 045)
+
+`/c/:slug` and `/search` both render `ProductListing` (`src/components/listing/`) — only the title and
+the base query (`{ category }` or `{ q }`) differ.
+
+- **Filters live in the URL**: `?brand=Boat&brand=Sony&min_price=500&min_rating=4&min_discount=25&in_stock=true&sort=price_asc&page=2`.
+  Reload, Back and shared links show the same list. `src/features/listing/listingFilters.ts` converts
+  URL ↔ filters (bad values are ignored); `useListingFilters()` reads and changes them. Every filter
+  change goes back to page 1.
+- **Sidebar** (`FilterSidebar`): two-thumb price slider (commits when you let go, not on every pixel),
+  brand checkboxes with counts (+ N more), rating and discount radios ("Any" first), hide out of stock,
+  Clear all. Counts and the price range come from `GET /api/v1/products/facets` (`useProductFacets`).
+- **Sort bar**: "Showing 13–24 of 37 products" + a native `<select>`; **chips** show the active filters
+  (× removes one); **pagination**: 1 … 4 5 6 … 10, `aria-current="page"`, scrolls back to the top.
+- **Phones**: a Filters button opens the same sidebar in a native `<dialog>` drawer (Escape, focus trap
+  for free; backdrop click closes; the page behind does not scroll).
+- The previous page stays on screen (faded) while the next one loads (`keepPreviousData`).
+- Product photos are grey placeholders (placehold.co) until admin image upload in Episode 076.
+
 ## Design tokens
 
 All colours, the font, the five type sizes, the extra `xs` breakpoint, the card radius and
@@ -167,6 +186,7 @@ frontend/
     ├── components/
     │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton, icons
     │   ├── product/        # ProductCard, ProductGrid, WishlistButton (Episode 044)
+    │   ├── listing/        # ProductListing, FilterSidebar, SortBar, Pagination, FilterDrawer (Episode 045)
     │   ├── layout/         # AppLayout, AppHeader, SearchBar, menus, BottomNav, Container
     │   ├── wireframe/      # Box: dashed wireframe block
     │   └── dev/            # development helpers (BreakpointBadge, ApiDemo)

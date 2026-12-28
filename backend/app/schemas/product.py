@@ -118,11 +118,14 @@ class ProductFilters(BaseModel):
     page: int = Field(default=1, ge=1)
     size: int = Field(default=12, ge=1, le=50)
     category: str | None = Field(default=None, description="Category slug, e.g. electronics")
-    brand: str | None = None
+    # Episode 045: several brands at once → ?brand=Boat&brand=Philips (a list in the query string)
+    brand: list[str] | None = Field(default=None, max_length=20, description="One or more brands")
     min_price: Decimal | None = Field(default=None, ge=0)
     max_price: Decimal | None = Field(default=None, ge=0)
     min_rating: Decimal | None = Field(default=None, ge=0, le=5)
     in_stock: bool | None = None
+    # Episode 045: "25% off or more" → ?min_discount=25
+    min_discount: int | None = Field(default=None, ge=0, le=95, description="Minimum discount in percent")
     q: str | None = Field(default=None, min_length=2, max_length=50, description="Search in product name")
     sort: ProductSort = ProductSort.newest
     

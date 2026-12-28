@@ -182,3 +182,10 @@ export const HeartIcon = ({ filled = false }: { filled?: boolean }) => (
     <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1 7.8 7.7 7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
   </Icon>
 );
+
+// Episode 045: the "Filters" button on phones (three lines, getting shorter = a funnel of options).
+export const FilterIcon = () => (
+  <Icon>
+    <path d="M4 6h16M7 12h10M10 18h4" />
+  </Icon>
+);

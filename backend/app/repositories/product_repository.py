@@ -28,8 +28,9 @@ def _filtered(f: ProductFilters) -> Select:
     if f.category is not None:
         # Electronics also shows products of Audio, Computer Accessories, ... (all subcategories)
         stmt = stmt.where(Product.category_id.in_(subtree_ids(f.category.lower())))
-    if f.brand is not None:
-        stmt = stmt.where(func.lower(Product.brand) == f.brand.lower())
+    if f.brand:
+        # Episode 045: any of the chosen brands (OR), case does not matter: boat = boAt
+        stmt = stmt.where(func.lower(Product.brand).in_([b.lower() for b in f.brand]))
     if f.min_price is not None:
         stmt = stmt.where(Product.price >= f.min_price)
     if f.max_price is not None:
@@ -40,6 +41,9 @@ def _filtered(f: ProductFilters) -> Select:
         stmt = stmt.where(Product.stock > 0)
     elif f.in_stock is False:
         stmt = stmt.where(Product.stock == 0)
+    if f.min_discount is not None:
+        # Episode 045: (mrp - price) / mrp * 100 >= 25, written without division: no rounding, no divide-by-zero
+        stmt = stmt.where((Product.mrp - Product.price) * 100 >= f.min_discount * Product.mrp)
     if f.q is not None:
         stmt = stmt.where(Product.name.ilike(f"%{f.q}%"))   # bound parameter: safe from SQL injection
     return stmt
@@ -100,3 +104,22 @@ def top_brands(db: Session, limit: int) -> list[tuple[str, int]]:
         .limit(limit)
     )
     return [(brand, n) for brand, n in db.execute(stmt).all()]
+
+# ---------------------------------------------------------------------------
+# Episode 045: facets = the numbers next to the filters on a listing page.
+# "Boat (4)" means: with all OTHER filters applied, 4 products are Boat.
+# So the brand list ignores the brand filter (or ticking one brand would hide all others),
+# and the price range ignores the price filter (or the slider could never widen again).
+# ---------------------------------------------------------------------------
+def brand_facets(db: Session, f: ProductFilters) -> list[tuple[str, int]]:
+    """[(brand, product_count), ...] for the current filters, brand filter left out."""
+    base = _filtered(f.model_copy(update={"brand": None})).where(Product.brand.is_not(None)).subquery()
+    count = func.count(base.c.id)
+    stmt = select(base.c.brand, count).group_by(base.c.brand).order_by(count.desc(), base.c.brand)
+    return [(brand, n) for brand, n in db.execute(stmt).all()]
+
+
+def price_bounds(db: Session, f: ProductFilters):
+    """(lowest price, highest price) for the current filters, price filter left out."""
+    base = _filtered(f.model_copy(update={"min_price": None, "max_price": None})).subquery()
+    return db.execute(select(func.min(base.c.price), func.max(base.c.price))).one()

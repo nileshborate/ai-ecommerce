@@ -76,6 +76,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product Facets
+         * @description Brand counts and price range for the listing page filters (same filters as the list).
+         */
+        get: operations["product_facets_api_v1_products_facets_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{product_id}": {
         parameters: {
             query?: never;
@@ -860,6 +880,15 @@ export interface components {
             /** Category Id */
             category_id: number;
         };
+        /** ProductFacets */
+        ProductFacets: {
+            /** Brands */
+            brands: components["schemas"]["BrandCount"][];
+            /** Min Price */
+            min_price: string | null;
+            /** Max Price */
+            max_price: string | null;
+        };
         /**
          * ProductImageCreate
          * @description POST /products/{id}/images. Only a link: the file itself lives on a storage service.
@@ -1248,11 +1277,14 @@ export interface operations {
                 size?: number;
                 /** @description Category slug, e.g. electronics */
                 category?: string | null;
-                brand?: string | null;
+                /** @description One or more brands */
+                brand?: string[] | null;
                 min_price?: number | string | null;
                 max_price?: number | string | null;
                 min_rating?: number | string | null;
                 in_stock?: boolean | null;
+                /** @description Minimum discount in percent */
+                min_discount?: number | null;
                 /** @description Search in product name */
                 q?: string | null;
                 sort?: components["schemas"]["ProductSort"];
@@ -1318,6 +1350,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_facets_api_v1_products_facets_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                /** @description Category slug, e.g. electronics */
+                category?: string | null;
+                /** @description One or more brands */
+                brand?: string[] | null;
+                min_price?: number | string | null;
+                max_price?: number | string | null;
+                min_rating?: number | string | null;
+                in_stock?: boolean | null;
+                /** @description Minimum discount in percent */
+                min_discount?: number | null;
+                /** @description Search in product name */
+                q?: string | null;
+                sort?: components["schemas"]["ProductSort"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductFacets"];
+                };
             };
             /** @description Validation Error */
             422: {
