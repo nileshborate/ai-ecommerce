@@ -6,8 +6,10 @@ Episode 125 replaces the pincode rules below with a real serviceable_pincodes ta
 """
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_DOWN, Decimal
+from sqlalchemy.orm import Session
  
 from ..models import Product
+from ..repositories import product_repository as repo
 from ..schemas.product_page import DeliveryEstimate, Offer, OfferKind
  
 IST = timezone(timedelta(hours=5, minutes=30))   # India has no daylight saving: a fixed offset is enough
@@ -87,3 +89,7 @@ def check_delivery(product: Product, pincode: str) -> DeliveryEstimate:
         delivery_fee=fee, cod_available=product.price <= COD_LIMIT,
         message=f"Delivery by {when:%a, %d %b}" + (" · Free" if fee == 0 else f" · {_rupees(fee)} delivery fee"),
     )
+
+def similar_products(db: Session, product: Product, limit: int) -> list[Product]:
+    """Episode 047: products like this one (same category, close price)."""
+    return repo.similar(db, product, limit)

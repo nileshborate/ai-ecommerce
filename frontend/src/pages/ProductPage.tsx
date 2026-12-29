@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { ApiError } from '@/api/errors';
 import { useCategoryTree, useProduct } from '@/api/queries';
@@ -7,18 +7,26 @@ import { Container } from '@/components/layout/Container';
 import { Breadcrumbs, type Crumb } from '@/components/product-page/Breadcrumbs';
 import { BuyButtons } from '@/components/product-page/BuyButtons';
 import { DeliveryCheck } from '@/components/product-page/DeliveryCheck';
+import { Description } from '@/components/product-page/Description';
+import { Highlights } from '@/components/product-page/Highlights';
 import { ImageGallery } from '@/components/product-page/ImageGallery';
 import { OffersList } from '@/components/product-page/OffersList';
 import { PriceBlock } from '@/components/product-page/PriceBlock';
+import { RecentlyViewed } from '@/components/product-page/RecentlyViewed';
+import { SimilarProducts } from '@/components/product-page/SimilarProducts';
+import { Specifications } from '@/components/product-page/Specifications';
+import { StickyBuyBar } from '@/components/product-page/StickyBuyBar';
 import { StockBadge } from '@/components/product-page/StockBadge';
 import { ErrorMessage } from '@/components/ui/ErrorMessage';
 import { Rating } from '@/components/ui/Rating';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { addRecentlyViewed } from '@/features/recent/useRecentlyViewed';
+import { useInView } from '@/hooks/useInView';
 import { productIdFromParam, productPath } from '@/lib/productUrl';
 import { PlaceholderPage } from './PlaceholderPage';
 
 // Episode 046: /p/boat-airdopes-141-12 — the product details page, part 1.
-// Part 2 (Episode 047): highlights, specifications, description, similar products,
+// Episode 047 (part 2): highlights, description, specifications, similar products,
 // recently viewed and a sticky buy bar on phones.
 export function ProductPage() {
   const { slugId } = useParams();
@@ -54,6 +62,14 @@ export function ProductPage() {
 
 function ProductDetails({ product }: { product: Product }) {
   const { data: tree } = useCategoryTree();
+  const buyRef = useRef<HTMLDivElement>(null);
+  const buyInView = useInView(buyRef); // Episode 047: are the big buttons on the screen?
+
+  // Episode 047: remember this product for "Recently viewed" (newest first)
+  useEffect(() => {
+    addRecentlyViewed(product.id);
+  }, [product.id]);
+
   const crumbs: Crumb[] = [
     { label: 'Home', to: '/' },
     ...categoryPath(tree ?? [], product.category.slug).map((c) => ({
@@ -105,13 +121,29 @@ function ProductDetails({ product }: { product: Product }) {
           <div>
             <StockBadge product={product} />
           </div>
-          <BuyButtons product={product} />
+          <div ref={buyRef}>
+            <BuyButtons product={product} />
+          </div>
+          <Highlights items={product.highlights} />
           <OffersList productId={product.id} />
           <DeliveryCheck productId={product.id} />
 
           <p className="text-caption text-muted">SKU: {product.sku}</p>
         </div>
       </div>
+
+      {/* Episode 047: below the fold — read more, compare, keep shopping */}
+      <div className="mt-8 grid gap-8 rounded-card bg-surface p-4 shadow-card md:p-6 lg:grid-cols-2 lg:gap-12">
+        <Description text={product.description} />
+        <Specifications specs={product.specifications} />
+      </div>
+      <div className="mt-6 flex flex-col gap-6">
+        <SimilarProducts productId={product.id} />
+        <RecentlyViewed currentId={product.id} />
+      </div>
+
+      {/* phones: the buy bar appears when the big buttons are off the screen */}
+      <StickyBuyBar product={product} show={buyInView === false} />
     </Container>
   );
 }

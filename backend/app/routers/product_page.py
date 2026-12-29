@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
  
 from ..db.session import get_db
+from ..schemas.product import ProductRead
 from ..schemas.product_page import DeliveryEstimate, Offer
 from ..services import product_page_service, product_service
  
@@ -29,3 +30,13 @@ def product_delivery(
 ):
     """Can we deliver this product to this pincode, and by which date?"""
     return product_page_service.check_delivery(product_service.get_product(db, product_id), pincode)
+
+@router.get("/similar", response_model=list[ProductRead])
+def product_similar(
+    product_id: int = Path(gt=0),
+    limit: int = Query(default=8, ge=1, le=12),
+    db: Session = Depends(get_db),
+):
+    """Episode 047: Similar Products — same category, closest price first, never the product itself."""
+    product = product_service.get_product(db, product_id)
+    return product_page_service.similar_products(db, product, limit)

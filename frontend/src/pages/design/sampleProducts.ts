@@ -37,6 +37,8 @@ function sample(id: number, overrides: Partial<Product>): Product {
     discount_percent: 38,
     savings: '500.00',
     slug: 'demo-product', // Episode 046: the API sends a slug now (TypeScript told us)
+    highlights: [], // Episode 047: and highlights + specifications
+    specifications: [],
     main_image_url: 'https://placehold.co/600x600/png?text=DEMO',
   };
   const product = { ...base, ...overrides };

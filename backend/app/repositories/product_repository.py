@@ -86,6 +86,25 @@ def best_sellers(db: Session, limit: int) -> list[Product]:
     stmt = _on_sale_now().order_by(*SORTS[ProductSort.popularity]).limit(limit)
     return list(db.scalars(stmt).unique())
  
+def similar(db: Session, product: Product, limit: int) -> list[Product]:
+    """Episode 047: Similar Products = same category, closest price first.
+    Never the product itself, only what a shopper can buy now (active, in stock).
+    Episode 100 replaces this with AI recommendations."""
+    stmt = (
+        _on_sale_now()
+        .where(Product.category_id == product.category_id, Product.id != product.id)
+        .order_by(func.abs(Product.price - product.price), Product.rating.desc(), Product.id)
+        .limit(limit)
+    )
+    return list(db.scalars(stmt).unique())
+ 
+ 
+def get_many(db: Session, ids: list[int]) -> list[Product]:
+    """Episode 047: several products by id (Recently Viewed), in the order of `ids`.
+    Unknown and hidden (inactive) ids are skipped: the browser may remember old ones."""
+    rows = db.scalars(select(Product).where(Product.id.in_(ids), Product.is_active.is_(True))).unique()
+    by_id = {p.id: p for p in rows}
+    return [by_id[i] for i in ids if i in by_id]   # SQL "IN" has no order: we put it back
  
 def new_arrivals(db: Session, limit: int) -> list[Product]:
     """New Arrivals: the newest products first."""

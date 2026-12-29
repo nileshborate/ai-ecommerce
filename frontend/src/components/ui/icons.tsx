@@ -208,3 +208,10 @@ export const BoltIcon = () => (
     <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
   </Icon>
 );
+
+// Episode 047: product highlights.
+export const CheckIcon = () => (
+  <Icon>
+    <path d="m5 12 5 5 9-10" />
+  </Icon>
+);

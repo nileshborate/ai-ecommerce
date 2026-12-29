@@ -154,8 +154,18 @@ the base query (`{ category }` or `{ q }`) differ.
 - **Add to Cart / Buy Now**: `useCart()` now stores `{ productId: quantity }` in `localStorage`
   (`shopsphere.cart`, like the wishlist; two tabs stay in sync). Add to Cart becomes "Go to cart";
   Buy Now goes to `/cart`. The server cart comes in Episode 056.
-- Part 2 (Episode 047): highlights, specifications, description, similar products, recently viewed,
-  sticky buy bar on phones.
+
+### Part 2 (Episode 047)
+
+- **Highlights** (bullet points under the buttons), **Description** (plain text, empty line = new
+  paragraph, "Read more" after 300 characters — never HTML from the database) and **Specifications**
+  (a real `<table>`, first 6 rows + "Show all").
+- **Similar products**: `GET /api/v1/products/{id}/similar` in the homepage `ProductRail`.
+- **Recently viewed**: `src/features/recent/useRecentlyViewed.ts` keeps only product ids in
+  `localStorage` (`shopsphere.recent`, newest first, max 12, no repeats); fresh prices come from
+  `GET /api/v1/products/by-ids?ids=…` in one request. "Clear" empties it.
+- **Sticky buy bar** (phones): `hooks/useInView.ts` (IntersectionObserver) watches the big buttons;
+  when they are off the screen, `StickyBuyBar` shows `<BuyButtons compact />` above the bottom nav.
 
 ## Design tokens
 
@@ -209,12 +219,12 @@ frontend/
     │   ├── ui/             # building blocks: Button, Badge, Card, Input, Price, Rating, Skeleton, icons
     │   ├── product/        # ProductCard, ProductGrid, WishlistButton (Episode 044)
     │   ├── listing/        # ProductListing, FilterSidebar, SortBar, Pagination, FilterDrawer (Episode 045)
-    │   ├── product-page/   # ImageGallery, ImageViewer, PriceBlock, OffersList, DeliveryCheck, BuyButtons (Episode 046)
+    │   ├── product-page/   # ImageGallery, ImageViewer, PriceBlock, OffersList, DeliveryCheck, BuyButtons (046), Specifications, SimilarProducts, RecentlyViewed, StickyBuyBar (047)
     │   ├── layout/         # AppLayout, AppHeader, SearchBar, menus, BottomNav, Container
     │   ├── wireframe/      # Box: dashed wireframe block
     │   └── dev/            # development helpers (BreakpointBadge, ApiDemo)
     ├── features/           # one folder per feature (cart, home, wishlist, ...)
-    ├── hooks/              # reusable React hooks (useApiStatus, useDismiss, useModalDialog, useSwipe)
+    ├── hooks/              # reusable React hooks (useApiStatus, useDismiss, useModalDialog, useSwipe, useInView)
     ├── lib/                # plain helpers: config, cn(), formatPrice()
     └── pages/              # one component per page (design/ = design system + wireframes)
 ```

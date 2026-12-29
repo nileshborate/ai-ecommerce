@@ -31,6 +31,10 @@ def list_products(db: Session, filters: ProductFilters) -> Page[ProductRead]:
         pages=math.ceil(total / filters.size),
     )
 
+def get_products_by_ids(db: Session, ids: list[int]) -> list[Product]:
+    """Episode 047: Recently Viewed. Duplicates removed, the first position wins."""
+    return repo.get_many(db, list(dict.fromkeys(ids)))   # dict keeps the order, drops repeats
+
 def get_facets(db: Session, filters: ProductFilters) -> ProductFacets:
     """Episode 045: brand counts + price range for the filter sidebar."""
     lo, hi = repo.price_bounds(db, filters)

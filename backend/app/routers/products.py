@@ -21,6 +21,15 @@ def product_facets(filters: Annotated[ProductFilters, Query()], db: Session = De
     """Brand counts and price range for the listing page filters (same filters as the list)."""
     return product_service.get_facets(db, filters)
 
+# Episode 047: Recently Viewed → /products/by-ids?ids=12&ids=7&ids=31 (also BEFORE "/{product_id}")
+@router.get("/by-ids", response_model=list[ProductRead])
+def products_by_ids(
+    ids: Annotated[list[int], Query(min_length=1, max_length=20, description="Product ids, in the order to return")],
+    db: Session = Depends(get_db),
+):
+    """Several products in ONE request, in the order asked. Unknown or hidden ids are skipped."""
+    return product_service.get_products_by_ids(db, ids)
+
 @router.get("/{product_id}",response_model=ProductRead)
 def get_product(product_id:int = Path(gt=0), db: Session = Depends(get_db)):
     return product_service.get_product(db,product_id)

@@ -12,6 +12,8 @@ export const queryKeys = {
   home: () => ['home'] as const,
   facets: (query: ProductQuery) => ['products', 'facets', query] as const,
   offers: (id: number) => ['products', 'detail', id, 'offers'] as const,
+  similar: (id: number) => ['products', 'detail', id, 'similar'] as const, // Episode 047
+  byIds: (ids: number[]) => ['products', 'by-ids', ids] as const, // Episode 047
   delivery: (id: number, pincode: string) =>
     ['products', 'detail', id, 'delivery', pincode] as const,
 };
@@ -118,5 +120,37 @@ export function useDeliveryEstimate(id: number, pincode: string | null) {
       ),
     staleTime: 10 * 60_000,
     retry: false, // a 422 (bad pincode) will not fix itself
+  });
+}
+
+// Episode 047: GET /api/v1/products/{id}/similar — same category, closest price first.
+export function useSimilarProducts(id: number) {
+  return useQuery({
+    queryKey: queryKeys.similar(id),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/{product_id}/similar', {
+          params: { path: { product_id: id }, query: { limit: 8 } },
+          signal,
+        }),
+      ),
+    staleTime: 5 * 60_000,
+  });
+}
+
+// Episode 047: GET /api/v1/products/by-ids?ids=12&ids=7 — Recently Viewed in ONE request.
+// The browser keeps only the ids; prices and stock always come fresh from the server.
+export function useProductsByIds(ids: number[]) {
+  return useQuery({
+    queryKey: queryKeys.byIds(ids),
+    enabled: ids.length > 0, // nothing viewed yet: no request
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/by-ids', {
+          params: { query: { ids } },
+          signal,
+        }),
+      ),
+    placeholderData: keepPreviousData, // a new id in front: the old row stays until the new one arrives
   });
 }

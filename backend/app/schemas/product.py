@@ -7,6 +7,7 @@ from enum import Enum
 
 import re
 import unicodedata
+from typing import Annotated
 
 SKU_PATTERN = r"^[A-Z0-9-]+$"
 DESCRIPTION_MAX = 5000   # Episode 037: about two pages of text, plenty for a product
@@ -19,6 +20,21 @@ def make_slug(text: str, max_length: int = 80) -> str:
     return text[:max_length].rstrip("-") or "product"
 
 
+HIGHLIGHTS_MAX = 8      # Episode 047: short bullet points at the top of the product page
+SPECIFICATIONS_MAX = 40
+Highlight = Annotated[str, Field(min_length=1, max_length=120)]
+
+class ProductSpec(BaseModel):
+    """Episode 047: one row of the specifications table: name = "Battery life", value = "Up to 40 hours"."""
+    name: str = Field(min_length=1, max_length=60)
+    value: str = Field(min_length=1, max_length=200)
+
+def _unique_spec_names(specs: list[ProductSpec] | None) -> None:
+    """Two rows called "Weight" would confuse the shopper: names must be unique (any upper/lower case)."""
+    names = [s.name.strip().lower() for s in specs or []]
+    if len(names) != len(set(names)):
+        raise ValueError("Specification names must be unique")
+    
 class ProductCreate(BaseModel):
     """Data the client sends to create (POST) or replace (PUT) a product."""
     sku: str = Field(min_length=3, max_length=30, pattern=SKU_PATTERN)
@@ -34,6 +50,9 @@ class ProductCreate(BaseModel):
     stock: int = Field(default=0, ge=0)
     is_active: bool = True
     category_id: int = Field(gt=0)
+     # Episode 047
+    highlights: list[Highlight] = Field(default_factory=list, max_length=HIGHLIGHTS_MAX)
+    specifications: list[ProductSpec] = Field(default_factory=list, max_length=SPECIFICATIONS_MAX)
     
     @model_validator(mode="after")
     def mrp_not_below_price(self):
@@ -41,6 +60,7 @@ class ProductCreate(BaseModel):
             self.mrp = self.price
         if self.mrp < self.price:
             raise ValueError("MRP cannot be less than the selling price")
+        _unique_spec_names(self.specifications)   # Episode 047
         return self
     
 class ProductPatch(BaseModel):
@@ -56,11 +76,14 @@ class ProductPatch(BaseModel):
     stock: int | None = Field(default=None, ge=0)
     is_active: bool | None = None
     category_id: int | None = Field(default=None, gt=0)
+    highlights: list[Highlight] | None = Field(default=None, max_length=HIGHLIGHTS_MAX)   # Episode 047
+    specifications: list[ProductSpec] | None = Field(default=None, max_length=SPECIFICATIONS_MAX)
 
     @model_validator(mode="after")
     def nonempty_nonnull_patch(self):
         if not self.model_fields_set:
             raise ValueError("Send at least one field to update")
+        _unique_spec_names(self.specifications)   # Episode 047
         nullable = {"description", "brand"}
         for field_name in self.model_fields_set - nullable:
             if getattr(self, field_name) is None:
@@ -85,6 +108,8 @@ class ProductRead(BaseModel):
     is_active: bool
     category: CategoryRead
     images: list[ProductImageRead] = []
+    highlights: list[str] = []               # Episode 047
+    specifications: list[ProductSpec] = []   # Episode 047
     created_at: datetime
     updated_at: datetime
  

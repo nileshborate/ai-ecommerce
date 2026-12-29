@@ -96,6 +96,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/by-ids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Products By Ids
+         * @description Several products in ONE request, in the order asked. Unknown or hidden ids are skipped.
+         */
+        get: operations["products_by_ids_api_v1_products_by_ids_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{product_id}": {
         parameters: {
             query?: never;
@@ -652,6 +672,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{product_id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product Similar
+         * @description Episode 047: Similar Products — same category, closest price first, never the product itself.
+         */
+        get: operations["product_similar_api_v1_products__product_id__similar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -962,6 +1002,10 @@ export interface components {
             is_active: boolean;
             /** Category Id */
             category_id: number;
+            /** Highlights */
+            highlights?: string[];
+            /** Specifications */
+            specifications?: components["schemas"]["ProductSpec"][];
         };
         /** ProductFacets */
         ProductFacets: {
@@ -1034,6 +1078,10 @@ export interface components {
             is_active?: boolean | null;
             /** Category Id */
             category_id?: number | null;
+            /** Highlights */
+            highlights?: string[] | null;
+            /** Specifications */
+            specifications?: components["schemas"]["ProductSpec"][] | null;
         };
         /**
          * ProductRead
@@ -1068,6 +1116,16 @@ export interface components {
              * @default []
              */
             images: components["schemas"]["ProductImageRead"][];
+            /**
+             * Highlights
+             * @default []
+             */
+            highlights: string[];
+            /**
+             * Specifications
+             * @default []
+             */
+            specifications: components["schemas"]["ProductSpec"][];
             /**
              * Created At
              * Format: date-time
@@ -1107,6 +1165,16 @@ export interface components {
          * @enum {string}
          */
         ProductSort: "newest" | "price_asc" | "price_desc" | "rating" | "popularity" | "discount";
+        /**
+         * ProductSpec
+         * @description Episode 047: one row of the specifications table: name = "Battery life", value = "Up to 40 hours".
+         */
+        ProductSpec: {
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
         /**
          * RefreshRequest
          * @description Body for /auth/refresh and /auth/logout.
@@ -1482,6 +1550,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductFacets"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    products_by_ids_api_v1_products_by_ids_get: {
+        parameters: {
+            query: {
+                /** @description Product ids, in the order to return */
+                ids: number[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductRead"][];
                 };
             };
             /** @description Validation Error */
@@ -2767,6 +2867,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DeliveryEstimate"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_similar_api_v1_products__product_id__similar_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductRead"][];
                 };
             };
             /** @description Validation Error */

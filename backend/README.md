@@ -784,3 +784,19 @@ Tests: `tests/test_listing.py` (11 tests, 345 in total).
 - These are simple rules for now; Episode 125 adds a real `serviceable_pincodes` table.
 
 Tests: `tests/test_product_page.py` (22 tests, 367 in total).
+
+## Episode 047 — Product details page, part 2 (version 0.34.0)
+
+- Two new columns on `products` (migration `product highlights and specifications`):
+  `highlights` (list of short texts, max 8) and `specifications` (list of `{"name", "value"}`, max 40,
+  names unique). JSONB on PostgreSQL, plain JSON on SQLite (the migration tests). A LIST, not one JSON
+  object: JSONB sorts object keys, a list keeps the admin's order. Episode 115 moves specifications into
+  a `product_specs` table with filters.
+- `python -m backend.app.db.seed` fills description, highlights and specifications for the demo products.
+
+| Endpoint                                    | Answer                                                                                    |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /api/v1/products/{id}/similar?limit=8` | same category, active, in stock, closest price first, never itself (1–12)                 |
+| `GET /api/v1/products/by-ids?ids=12&ids=7`  | those products in the order asked; unknown/hidden ids skipped, repeats removed (1–20 ids) |
+
+Tests: `tests/test_product_page_part2.py` (19 tests, 386 in total).

@@ -1,10 +1,15 @@
 from datetime import datetime
 from decimal import Decimal
  
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Numeric, String, Text, func, true
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, Numeric, String, Text, func, text, true
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
  
 from ..db.base import Base
+
+# JSONB on PostgreSQL (binary JSON: faster, can be indexed), plain JSON elsewhere —
+# the migration tests run on SQLite, which has no JSONB.
+JSON_LIST = JSON().with_variant(JSONB(), "postgresql")
 
 class Product(Base):
     __tablename__ = "products"
@@ -19,6 +24,12 @@ class Product(Base):
     sku: Mapped[str] = mapped_column(String(30), unique=True)
     name: Mapped[str] = mapped_column(String(200))
     description: Mapped[str | None] = mapped_column(Text)
+    # Episode 047: bullet points and the specifications table, stored as JSON.
+    # specifications is a LIST of {"name": ..., "value": ...}, not one big object: PostgreSQL's JSONB
+    # sorts the keys of an object, a list keeps the order the admin typed. Episode 115 moves the
+    # specifications into their own product_specs table (filters per category).
+    highlights: Mapped[list[str]] = mapped_column(JSON_LIST, default=list, server_default=text("'[]'"))
+    specifications: Mapped[list[dict]] = mapped_column(JSON_LIST, default=list, server_default=text("'[]'"))
     brand: Mapped[str | None] = mapped_column(String(80))
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), index=True)
     # MRP = Maximum Retail Price printed on the box. price = our selling price.
