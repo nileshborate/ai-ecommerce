@@ -692,6 +692,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Suggestions
+         * @description Products, categories and brands that match the text — for the dropdown under the search box.
+         */
+        get: operations["search_suggestions_api_v1_search_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/help": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Help
+         * @description For the "no results" page: popular categories and best sellers, so the page is never a dead end.
+         */
+        get: operations["search_help_api_v1_search_help_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -799,6 +839,13 @@ export interface components {
             slug: string;
             /** Parent Id */
             parent_id?: number | null;
+        };
+        /** CategorySuggestion */
+        CategorySuggestion: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
         };
         /**
          * CategoryTree
@@ -959,6 +1006,15 @@ export interface components {
             size: number;
             /** Pages */
             pages: number;
+        };
+        /** PopularCategory */
+        PopularCategory: {
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Product Count */
+            product_count: number;
         };
         /**
          * ProductCreate
@@ -1176,6 +1232,24 @@ export interface components {
             value: string;
         };
         /**
+         * ProductSuggestion
+         * @description A SMALL product for the suggestion list: only what one row of the dropdown shows.
+         */
+        ProductSuggestion: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Brand */
+            brand?: string | null;
+            /** Price */
+            price: string;
+            /** Image Url */
+            image_url?: string | null;
+        };
+        /**
          * RefreshRequest
          * @description Body for /auth/refresh and /auth/logout.
          */
@@ -1195,6 +1269,30 @@ export interface components {
              * Format: password
              */
             new_password: string;
+        };
+        /**
+         * SearchHelp
+         * @description GET /search/help: what the "no results" page shows instead of an empty screen.
+         */
+        SearchHelp: {
+            /** Categories */
+            categories: components["schemas"]["PopularCategory"][];
+            /** Products */
+            products: components["schemas"]["ProductRead"][];
+        };
+        /**
+         * SearchSuggestions
+         * @description GET /search/suggestions?q=boa → three short lists, shown as three groups in the dropdown.
+         */
+        SearchSuggestions: {
+            /** Query */
+            query: string;
+            /** Products */
+            products: components["schemas"]["ProductSuggestion"][];
+            /** Categories */
+            categories: components["schemas"]["CategorySuggestion"][];
+            /** Brands */
+            brands: string[];
         };
         /**
          * Token
@@ -1441,7 +1539,7 @@ export interface operations {
                 in_stock?: boolean | null;
                 /** @description Minimum discount in percent */
                 min_discount?: number | null;
-                /** @description Search in product name */
+                /** @description Search words (all must be in the name or brand) */
                 q?: string | null;
                 sort?: components["schemas"]["ProductSort"];
             };
@@ -1533,7 +1631,7 @@ export interface operations {
                 in_stock?: boolean | null;
                 /** @description Minimum discount in percent */
                 min_discount?: number | null;
-                /** @description Search in product name */
+                /** @description Search words (all must be in the name or brand) */
                 q?: string | null;
                 sort?: components["schemas"]["ProductSort"];
             };
@@ -2909,6 +3007,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_suggestions_api_v1_search_suggestions_get: {
+        parameters: {
+            query: {
+                /** @description What the user typed so far */
+                q: string;
+                /** @description How many products */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSuggestions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_help_api_v1_search_help_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHelp"];
                 };
             };
         };

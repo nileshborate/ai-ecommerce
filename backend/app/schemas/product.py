@@ -169,7 +169,7 @@ class ProductFilters(BaseModel):
     in_stock: bool | None = None
     # Episode 045: "25% off or more" → ?min_discount=25
     min_discount: int | None = Field(default=None, ge=0, le=95, description="Minimum discount in percent")
-    q: str | None = Field(default=None, min_length=2, max_length=50, description="Search in product name")
+    q: str | None = Field(default=None, min_length=2, max_length=50, description="Search words (all must be in the name or brand)")
     sort: ProductSort = ProductSort.newest
     
     @model_validator(mode="after")

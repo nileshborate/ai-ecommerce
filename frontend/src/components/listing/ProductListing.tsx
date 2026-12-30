@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useProductFacets, useProducts } from '@/api/queries';
 import type { ProductQuery } from '@/api/types';
 import { Container } from '@/components/layout/Container';
@@ -21,13 +21,18 @@ import { SortBar } from './SortBar';
 interface ProductListingProps {
   title: string;
   base: ProductQuery; // what the page is about: { category: 'electronics' } or { q: 'yoga' }
+  noResults?: ReactNode; // Episode 048: shown when NOTHING matches and no filter is on
 }
 
 // Episode 045: THE listing page. The category page and the search page both use it;
 // they only give a different title and base query.
 //   laptop: filters on the left (sticky), sort bar + grid + pages on the right
 //   phone:  a "Filters" button opens the same filters in a drawer
-export function ProductListing({ title, base }: ProductListingProps) {
+export function ProductListing({
+  title,
+  base,
+  noResults,
+}: ProductListingProps) {
   const { filters, update, toggleBrand, clearAll, activeCount } =
     useListingFilters();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -92,7 +97,10 @@ export function ProductListing({ title, base }: ProductListingProps) {
           )}
           {products.isPending && <ProductGrid loading />}
 
-          {data && data.total === 0 && (
+          {/* Episode 048: no filter is on, yet nothing matches → the search itself found nothing */}
+          {data && data.total === 0 && activeCount === 0 && noResults}
+
+          {data && data.total === 0 && (activeCount > 0 || !noResults) && (
             <Card className="flex flex-col items-center gap-3 p-10 text-center">
               <p className="text-body font-semibold">
                 No products match these filters.

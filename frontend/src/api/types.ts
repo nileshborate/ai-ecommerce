@@ -16,6 +16,8 @@ export type ProductImage = Schemas['ProductImageRead']; // Episode 046: the gall
 export type Offer = Schemas['Offer']; // Episode 046: bank offer, EMI, free delivery
 export type DeliveryEstimate = Schemas['DeliveryEstimate']; // Episode 046: pincode check
 export type ProductSpec = Schemas['ProductSpec']; // Episode 047: one row of the specifications table
+export type SearchSuggestions = Schemas['SearchSuggestions']; // Episode 048: the search dropdown
+export type PopularCategory = Schemas['PopularCategory']; // Episode 048: "no results" help
 
 // The query string of GET /api/v1/products: page, size, category, q, sort ...
 export type ProductQuery = NonNullable<

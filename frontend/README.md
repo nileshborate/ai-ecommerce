@@ -224,9 +224,21 @@ frontend/
     │   ├── wireframe/      # Box: dashed wireframe block
     │   └── dev/            # development helpers (BreakpointBadge, ApiDemo)
     ├── features/           # one folder per feature (cart, home, wishlist, ...)
-    ├── hooks/              # reusable React hooks (useApiStatus, useDismiss, useModalDialog, useSwipe, useInView)
+    ├── hooks/              # reusable React hooks (useApiStatus, useDismiss, useModalDialog, useSwipe, useInView, useDebouncedValue)
     ├── lib/                # plain helpers: config, cn(), formatPrice()
     └── pages/              # one component per page (design/ = design system + wireframes)
 ```
 
 Return to the [project overview](../README.md).
+
+## Search (Episode 048)
+
+- **Suggestions while typing** (`components/layout/SearchBar.tsx`): `hooks/useDebouncedValue.ts` waits
+  250 ms after the last key, then `useSearchSuggestions` calls `GET /api/v1/search/suggestions`
+  (each text is cached; an old request is cancelled). Groups: products, categories, brands, and always
+  a last row "Search for …".
+- **Keyboard** (ARIA combobox): ↓ ↑ move through the rows (wrap around), Enter opens the active row
+  (or searches), Escape closes the list, a second Escape clears the box, Tab closes it.
+  `features/search/suggestionOptions.ts` turns the groups into ONE flat list for the arrow keys.
+- **No results** (`components/search/NoResults.tsx`): tips + popular categories + best sellers
+  (`SearchHelp`, from `GET /api/v1/search/help`). An empty `/search` page shows `SearchHelp` too.

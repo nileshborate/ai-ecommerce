@@ -800,3 +800,19 @@ Tests: `tests/test_product_page.py` (22 tests, 367 in total).
 | `GET /api/v1/products/by-ids?ids=12&ids=7`  | those products in the order asked; unknown/hidden ids skipped, repeats removed (1–20 ids) |
 
 Tests: `tests/test_product_page_part2.py` (19 tests, 386 in total).
+
+## Episode 048 — Search experience (version 0.35.0)
+
+- Search now needs EVERY word, in the name OR the brand: `?q=samsung earbuds` finds "Samsung Bluetooth
+  Earbuds". `%` and `_` in the text are escaped, so they are searched as normal characters (not LIKE wildcards).
+- New files: `schemas/search.py`, `repositories/search_repository.py`, `services/search_service.py`,
+  `routers/search.py`. No migration.
+
+| Endpoint                                       | Answer                                                                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `GET /api/v1/search/suggestions?q=sam&limit=5` | up to `limit` (1–10) small products (names starting with the text first), 3 categories, 3 brands; `q` 2–50 |
+| `GET /api/v1/search/help`                      | popular categories (with product counts) + 8 best sellers, for the "no results" page                       |
+
+Typo tolerance ("did you mean"), synonyms and ranking come with the full-text search engine (EP152–153).
+
+Tests: `tests/test_search.py` (14 tests, 400 in total).

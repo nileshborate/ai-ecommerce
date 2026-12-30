@@ -14,6 +14,8 @@ export const queryKeys = {
   offers: (id: number) => ['products', 'detail', id, 'offers'] as const,
   similar: (id: number) => ['products', 'detail', id, 'similar'] as const, // Episode 047
   byIds: (ids: number[]) => ['products', 'by-ids', ids] as const, // Episode 047
+  suggestions: (q: string) => ['search', 'suggestions', q] as const, // Episode 048
+  searchHelp: () => ['search', 'help'] as const, // Episode 048
   delivery: (id: number, pincode: string) =>
     ['products', 'detail', id, 'delivery', pincode] as const,
 };
@@ -152,5 +154,34 @@ export function useProductsByIds(ids: number[]) {
         }),
       ),
     placeholderData: keepPreviousData, // a new id in front: the old row stays until the new one arrives
+  });
+}
+
+// Episode 048: GET /api/v1/search/suggestions?q=sam — the dropdown under the search box.
+// q is ALREADY debounced by the caller. Under 2 characters: no request at all.
+// Each text is cached: typing "sam" → "sams" → Backspace → "sam" again is instant (no request).
+export function useSearchSuggestions(q: string) {
+  const query = q.trim();
+  return useQuery({
+    queryKey: queryKeys.suggestions(query.toLowerCase()),
+    enabled: query.length >= 2,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/search/suggestions', {
+          params: { query: { q: query, limit: 5 } },
+          signal, // an old request still running is cancelled when the text changes
+        }),
+      ),
+    staleTime: 60_000,
+    placeholderData: keepPreviousData, // the old list stays while the new one loads (no flicker)
+  });
+}
+
+// Episode 048: GET /api/v1/search/help — popular categories + best sellers for "no results".
+export function useSearchHelp() {
+  return useQuery({
+    queryKey: queryKeys.searchHelp(),
+    queryFn: ({ signal }) => unwrap(api.GET('/api/v1/search/help', { signal })),
+    staleTime: 5 * 60_000,
   });
 }

@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..models import Product
 from .category_repository import subtree_ids
+from .search_repository import matches_words
 from ..schemas.product import ProductFilters, ProductSort
 
 # Every sort ends with Product.id, so rows with the same price never jump between pages.
@@ -45,7 +46,8 @@ def _filtered(f: ProductFilters) -> Select:
         # Episode 045: (mrp - price) / mrp * 100 >= 25, written without division: no rounding, no divide-by-zero
         stmt = stmt.where((Product.mrp - Product.price) * 100 >= f.min_discount * Product.mrp)
     if f.q is not None:
-        stmt = stmt.where(Product.name.ilike(f"%{f.q}%"))   # bound parameter: safe from SQL injection
+        # Episode 048: every word in the name OR the brand ("boat earbuds"), % and _ are escaped
+        stmt = stmt.where(*matches_words(f.q))
     return stmt
 
 def list_products(db: Session, f: ProductFilters) -> tuple[list[Product], int]:
