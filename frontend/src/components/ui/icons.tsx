@@ -215,3 +215,11 @@ export const CheckIcon = () => (
     <path d="m5 12 5 5 9-10" />
   </Icon>
 );
+
+// Episode 049: "Was this review helpful?"
+export const ThumbUpIcon = () => (
+  <Icon>
+    <path d="M7 10v11H3V10h4z" />
+    <path d="M7 10l4-8a3 3 0 0 1 3 3v4h5.5a2 2 0 0 1 2 2.3l-1.4 8A2 2 0 0 1 18.1 21H7" />
+  </Icon>
+);

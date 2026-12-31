@@ -13,6 +13,7 @@ import { ImageGallery } from '@/components/product-page/ImageGallery';
 import { OffersList } from '@/components/product-page/OffersList';
 import { PriceBlock } from '@/components/product-page/PriceBlock';
 import { RecentlyViewed } from '@/components/product-page/RecentlyViewed';
+import { Reviews } from '@/components/reviews/Reviews';
 import { SimilarProducts } from '@/components/product-page/SimilarProducts';
 import { Specifications } from '@/components/product-page/Specifications';
 import { StickyBuyBar } from '@/components/product-page/StickyBuyBar';
@@ -107,11 +108,14 @@ function ProductDetails({ product }: { product: Product }) {
               </Link>
             )}
             <h1 className="text-title font-bold">{product.name}</h1>
+            {/* Episode 049: the rating is a link to the reviews further down */}
             {product.rating_count > 0 ? (
-              <Rating
-                value={Number(product.rating)}
-                count={product.rating_count}
-              />
+              <a href="#reviews" className="self-start hover:underline">
+                <Rating
+                  value={Number(product.rating)}
+                  count={product.rating_count}
+                />
+              </a>
             ) : (
               <p className="text-caption text-muted">No reviews yet</p>
             )}
@@ -138,6 +142,7 @@ function ProductDetails({ product }: { product: Product }) {
         <Specifications specs={product.specifications} />
       </div>
       <div className="mt-6 flex flex-col gap-6">
+        <Reviews key={product.id} productId={product.id} />
         <SimilarProducts productId={product.id} />
         <RecentlyViewed currentId={product.id} />
       </div>

@@ -184,3 +184,65 @@ def demo_images(sku: str, name: str) -> list[dict]:
         {"url": f"https://placehold.co/600x600/png?text={sku}", "alt_text": f"{name} - front"},
         {"url": f"https://placehold.co/600x600/png?text={sku}-2", "alt_text": f"{name} - side"},
     ]
+
+
+# ---------- Episode 049: demo reviews ----------
+# Demo customers who wrote the reviews. No password: nobody can log in as them.
+# example.com is reserved for examples: these addresses can never belong to a real person.
+REVIEWERS = [
+    ("Aarav Sharma", "aarav.sharma@example.com"), ("Priya Patil", "priya.patil@example.com"),
+    ("Rohan Deshmukh", "rohan.deshmukh@example.com"), ("Sneha Kulkarni", "sneha.kulkarni@example.com"),
+    ("Vikram Singh", "vikram.singh@example.com"), ("Ananya Iyer", "ananya.iyer@example.com"),
+    ("Karan Mehta", "karan.mehta@example.com"), ("Pooja Joshi", "pooja.joshi@example.com"),
+    ("Arjun Nair", "arjun.nair@example.com"), ("Meera Reddy", "meera.reddy@example.com"),
+    ("Siddharth Rao", "siddharth.rao@example.com"), ("Neha Gupta", "neha.gupta@example.com"),
+]
+ 
+REVIEW_TEXT = {
+    5: [("Excellent product", "Works exactly as described. Great quality for the price and the delivery was quick."),
+        ("Totally worth it", "Using it daily for a month now. No problems at all, I would buy it again."),
+        ("Better than expected", "The quality is much better than I expected at this price. Highly recommended.")],
+    4: [("Very good", "Good quality and does the job well. Only the packaging could have been better."),
+        ("Good value for money", "Nice product for the price. One small thing could be improved, otherwise happy."),
+        ("Happy with it", "Works well. Delivery took one extra day, but the product itself is good.")],
+    3: [("Okay for the price", "Average product. It works, but the finish is not as good as in the photos."),
+        ("It is fine", "Does what it says, nothing more. Expected a little better quality.")],
+    2: [("Not great", "Started giving problems after two weeks. Expected better from this brand."),
+        ("Below expectations", "The size and the quality were not what the description said.")],
+    1: [("Disappointed", "Poor quality. It stopped working after a few days and I had to return it.")],
+}
+# Star patterns: a product with a high rating gets mostly 5s and 4s, a low one more 3s and 2s.
+PATTERNS = {
+    "high": [5, 5, 4, 5, 4, 5, 3, 5],
+    "mid": [4, 5, 3, 4, 4, 2, 5, 4],
+    "low": [3, 4, 2, 3, 5, 1, 3, 4],
+}
+ 
+ 
+def demo_reviews(sku: str, rating: Decimal) -> list[dict]:
+    """0–8 reviews for one product. Same input → same output (no random)."""
+    h = sum(ord(c) * (k + 1) for k, c in enumerate(sku))
+    count = h % 9                                    # some products have NO reviews ("Be the first")
+    pattern = PATTERNS["high" if rating >= Decimal("4.3") else "mid" if rating >= Decimal("3.6") else "low"]
+    reviews = []
+    for k in range(count):
+        stars = pattern[(h + k) % len(pattern)]
+        texts = REVIEW_TEXT[stars]
+        title, body = texts[(h + k) % len(texts)]
+        reviewer = (h + k * 5) % len(REVIEWERS)
+        reviews.append({
+            "reviewer": reviewer,
+            "rating": stars,
+            "title": title,
+            "body": body,
+            "is_verified_purchase": (h + k) % 4 != 0,           # 3 of 4 reviews are verified
+            "days_ago": (h * 7 + k * 11) % 180 + 1,
+            # who found it helpful: other reviewers, never the author
+            "voters": [v for v in range(len(REVIEWERS)) if v != reviewer and (h + k + v) % 3 == 0][: (h + k) % 7],
+        })
+    # one review per reviewer per product (the UNIQUE rule): keep the first
+    seen, unique = set(), []
+    for r in reviews:
+        if r["reviewer"] not in seen:
+            seen.add(r["reviewer"]); unique.append(r)
+    return unique

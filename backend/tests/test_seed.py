@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import func, select
 
 from backend.app.db.seed import seed
-from backend.app.models import Category, Product, ProductImage
+from backend.app.models import Category, Product, ProductImage, Review
 
 from conftest import check_safe_test_database
 
@@ -14,14 +14,16 @@ def count(db, model):
 
 def test_seed_loads_demo_catalog(db):
     stats = seed(db)
-    assert stats == {"categories_created": 8, "products_created": 120, "products_updated": 0, "images_created": 240}
+    assert stats == {"categories_created": 8, "products_created": 120, "products_updated": 0, "images_created": 240,
+                     "reviewers_created": 12, "reviews_created": 481, "votes_created": 1185}   # Episode 049
     assert (count(db, Category), count(db, Product), count(db, ProductImage)) == (8, 120, 240)
 
 
 def test_seed_is_safe_to_run_twice(db):
     seed(db)
     stats = seed(db)
-    assert stats == {"categories_created": 0, "products_created": 0, "products_updated": 120, "images_created": 0}
+    assert stats == {"categories_created": 0, "products_created": 0, "products_updated": 120, "images_created": 0,
+                     "reviewers_created": 0, "reviews_created": 0, "votes_created": 0}
     assert (count(db, Category), count(db, Product), count(db, ProductImage)) == (8, 120, 240)   # no duplicates
 
 
@@ -33,7 +35,9 @@ def test_seed_keeps_existing_products(db):
     db.commit()
     seed(db)
     assert count(db, Product) == 121
-    assert db.scalar(select(Product).where(Product.sku == "MOUSE-001")).price == 799
+    mouse = db.scalar(select(Product).where(Product.sku == "MOUSE-001"))
+    assert mouse.price == 799
+    assert count(db, Review) == 481 and mouse.rating_count == 0   # Episode 049: your products get no demo reviews
 
 
 def test_seeded_products_follow_store_rules(client, db):
@@ -56,3 +60,12 @@ def test_seeded_products_follow_store_rules(client, db):
 def test_unsafe_test_database_is_refused(url):
     with pytest.raises(RuntimeError):
         check_safe_test_database(url)
+
+
+def test_seeded_ratings_come_from_the_reviews(client, db):
+    """Episode 049: after the seed, every product's rating IS the average of its reviews."""
+    seed(db)
+    for product in db.scalars(select(Product)).all()[:20]:
+        summary = client.get(f"/products/{product.id}/reviews/summary").json()
+        assert summary["count"] == product.rating_count
+        assert summary["average"] == str(product.rating)

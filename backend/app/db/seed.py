@@ -2,11 +2,15 @@
 Run from the repository root:
     python -m backend.app.db.seed
 """
+from datetime import datetime, timedelta, timezone
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from ..models import Category, Product, ProductImage
-from .seed_data import CATEGORIES, demo_images, demo_products
+from ..models import Category, Product, ProductImage, Review, ReviewVote, User
+from ..repositories import review_repository
+from ..services.review_service import refresh_product_rating
+from .seed_data import CATEGORIES, REVIEWERS, demo_images, demo_products, demo_reviews
 from .session import SessionLocal
 
 def seed(db: Session) -> dict[str, int]:
@@ -42,8 +46,48 @@ def seed(db: Session) -> dict[str, int]:
                 product.images.append(ProductImage(**img, position=position, is_main=position == 0))
                 stats["images_created"] += 1
 
+    seed_reviews(db, stats, {d["sku"] for d in demo_products()})   # Episode 049
     db.commit()   # one transaction: all or nothing
     return stats
+
+
+def seed_reviews(db: Session, stats: dict[str, int], demo_skus: set[str]) -> None:
+    """Episode 049: demo reviewers, reviews and helpful votes. Only what is missing is added.
+
+    Only the DEMO products get demo reviews: your own products are never touched.
+    """
+    stats.update(reviewers_created=0, reviews_created=0, votes_created=0)
+    users = []
+    for full_name, email in REVIEWERS:
+        user = db.scalar(select(User).where(User.email == email))
+        if user is None:
+            user = User(email=email, full_name=full_name, password_hash=None)   # cannot log in
+            db.add(user)
+            stats["reviewers_created"] += 1
+        users.append(user)
+    db.flush()   # new users get their ids
+
+    now = datetime.now(timezone.utc)
+    for product in db.scalars(select(Product).where(Product.sku.in_(demo_skus))):
+        for data in demo_reviews(product.sku, product.rating):
+            author = users[data["reviewer"]]
+            review = review_repository.get_by_user(db, product.id, author.id)
+            if review is None:
+                review = Review(product_id=product.id, user_id=author.id, rating=data["rating"],
+                                title=data["title"], body=data["body"],
+                                is_verified_purchase=data["is_verified_purchase"],
+                                created_at=now - timedelta(days=data["days_ago"]))
+                db.add(review)
+                db.flush()
+                stats["reviews_created"] += 1
+            for v in data["voters"]:
+                if review_repository.get_vote(db, review.id, users[v].id) is None:
+                    db.add(ReviewVote(review_id=review.id, user_id=users[v].id))
+                    stats["votes_created"] += 1
+            db.flush()
+            review.helpful_count = review_repository.count_votes(db, review.id)
+        # The product rating is now the REAL average of its reviews (no reviews → 0.0, 0)
+        refresh_product_rating(db, product)
 
 def main() -> None:
     with SessionLocal() as db:

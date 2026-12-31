@@ -27,3 +27,13 @@ export function discountPercent(
   if (!(m > p) || p <= 0) return 0;
   return Math.floor(((m - p) / m) * 100);
 }
+
+// Episode 049: review dates. "2026-12-28T10:15:00Z" → "28 Dec 2026"
+const dateFormat = new Intl.DateTimeFormat('en-IN', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+export function formatDate(iso: string): string {
+  return dateFormat.format(new Date(iso));
+}

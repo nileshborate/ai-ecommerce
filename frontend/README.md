@@ -242,3 +242,12 @@ Return to the [project overview](../README.md).
   `features/search/suggestionOptions.ts` turns the groups into ONE flat list for the arrow keys.
 - **No results** (`components/search/NoResults.tsx`): tips + popular categories + best sellers
   (`SearchHelp`, from `GET /api/v1/search/help`). An empty `/search` page shows `SearchHelp` too.
+
+## Ratings & reviews (Episode 049)
+
+- `components/reviews/Reviews.tsx` on the product page (`#reviews`, the rating under the product name links to it):
+  `RatingSummary` (the average and one bar per star — click a bar to see only those reviews), the sort menu,
+  `ReviewCard` (star badge, title, text, author, Verified Purchase, date, Helpful) and "Show more reviews".
+- `useReviewSummary` and `useReviews` (`useInfiniteQuery`: every "Show more" adds the next page under the others).
+- Writing reviews and voting need a login: the login page comes in Episode 052. Until then the Helpful button says
+  "Log in to vote", and reviews can be written in Swagger.

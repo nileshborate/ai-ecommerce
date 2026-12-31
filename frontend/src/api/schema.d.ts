@@ -732,6 +732,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{product_id}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reviews
+         * @description One page of reviews: newest, most helpful, highest or lowest first.
+         */
+        get: operations["list_reviews_api_v1_products__product_id__reviews_get"];
+        put?: never;
+        /**
+         * Create Review
+         * @description Write a review: 1–5 stars, a title and a text. One review per customer per product.
+         */
+        post: operations["create_review_api_v1_products__product_id__reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/reviews/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Summary
+         * @description The average, the number of ratings, and how many reviews per star (for the bars).
+         */
+        get: operations["review_summary_api_v1_products__product_id__reviews_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Review
+         * @description Delete your own review (an admin may delete any review).
+         */
+        delete: operations["delete_review_api_v1_reviews__review_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Update Review
+         * @description Change your own review.
+         */
+        patch: operations["update_review_api_v1_reviews__review_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/reviews/{review_id}/helpful": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Vote Helpful
+         * @description "This review was helpful". PUT = safe to repeat: still one vote.
+         */
+        put: operations["vote_helpful_api_v1_reviews__review_id__helpful_put"];
+        post?: never;
+        /**
+         * Remove Helpful
+         * @description Take your vote back.
+         */
+        delete: operations["remove_helpful_api_v1_reviews__review_id__helpful_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -946,6 +1038,15 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HelpfulVote */
+        HelpfulVote: {
+            /** Review Id */
+            review_id: number;
+            /** Helpful Count */
+            helpful_count: number;
+            /** Voted */
+            voted: boolean;
+        };
         /** HomeRead */
         HomeRead: {
             /**
@@ -998,6 +1099,19 @@ export interface components {
         Page_ProductRead_: {
             /** Items */
             items: components["schemas"]["ProductRead"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Size */
+            size: number;
+            /** Pages */
+            pages: number;
+        };
+        /** Page[ReviewRead] */
+        Page_ReviewRead_: {
+            /** Items */
+            items: components["schemas"]["ReviewRead"][];
             /** Total */
             total: number;
             /** Page */
@@ -1270,6 +1384,78 @@ export interface components {
              */
             new_password: string;
         };
+        /** ReviewCreate */
+        ReviewCreate: {
+            /**
+             * Rating
+             * @description Whole stars, 1 to 5
+             */
+            rating: number;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+        };
+        /** ReviewRead */
+        ReviewRead: {
+            /** Id */
+            id: number;
+            /** Product Id */
+            product_id: number;
+            /** Rating */
+            rating: number;
+            /** Title */
+            title: string;
+            /** Body */
+            body: string;
+            /** Author */
+            author: string;
+            /** Is Verified Purchase */
+            is_verified_purchase: boolean;
+            /** Helpful Count */
+            helpful_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ReviewSort
+         * @enum {string}
+         */
+        ReviewSort: "recent" | "helpful" | "highest" | "lowest";
+        /**
+         * ReviewSummary
+         * @description The block on top: 4.3 ★, 120 ratings, and one bar per star.
+         */
+        ReviewSummary: {
+            /** Product Id */
+            product_id: number;
+            /** Average */
+            average: string;
+            /** Count */
+            count: number;
+            /** Breakdown */
+            breakdown: components["schemas"]["StarCount"][];
+        };
+        /**
+         * ReviewUpdate
+         * @description Change your own review. Only the fields you send change.
+         */
+        ReviewUpdate: {
+            /** Rating */
+            rating?: number | null;
+            /** Title */
+            title?: string | null;
+            /** Body */
+            body?: string | null;
+        };
         /**
          * SearchHelp
          * @description GET /search/help: what the "no results" page shows instead of an empty screen.
@@ -1293,6 +1479,13 @@ export interface components {
             categories: components["schemas"]["CategorySuggestion"][];
             /** Brands */
             brands: string[];
+        };
+        /** StarCount */
+        StarCount: {
+            /** Stars */
+            stars: number;
+            /** Count */
+            count: number;
         };
         /**
          * Token
@@ -3061,6 +3254,277 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SearchHelp"];
+                };
+            };
+        };
+    };
+    list_reviews_api_v1_products__product_id__reviews_get: {
+        parameters: {
+            query?: {
+                sort?: components["schemas"]["ReviewSort"];
+                /** @description Only reviews with this many stars */
+                rating?: number | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ReviewRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_review_api_v1_products__product_id__reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewRead"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already reviewed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_summary_api_v1_products__product_id__reviews_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_review_api_v1_reviews__review_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_review_api_v1_reviews__review_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewRead"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vote_helpful_api_v1_reviews__review_id__helpful_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpfulVote"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_helpful_api_v1_reviews__review_id__helpful_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HelpfulVote"];
+                };
+            };
+            /** @description Not logged in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

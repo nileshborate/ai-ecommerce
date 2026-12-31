@@ -18,7 +18,9 @@ export type DeliveryEstimate = Schemas['DeliveryEstimate']; // Episode 046: pinc
 export type ProductSpec = Schemas['ProductSpec']; // Episode 047: one row of the specifications table
 export type SearchSuggestions = Schemas['SearchSuggestions']; // Episode 048: the search dropdown
 export type PopularCategory = Schemas['PopularCategory']; // Episode 048: "no results" help
-
+export type Review = Schemas['ReviewRead']; // Episode 049: one customer review
+export type ReviewSummary = Schemas['ReviewSummary']; // Episode 049: average + star bars
+export type ReviewSort = Schemas['ReviewSort']; // Episode 049: 'recent' | 'helpful' | 'highest' | 'lowest'
 // The query string of GET /api/v1/products: page, size, category, q, sort ...
 export type ProductQuery = NonNullable<
   paths['/api/v1/products']['get']['parameters']['query']

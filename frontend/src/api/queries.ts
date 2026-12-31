@@ -1,7 +1,11 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+} from '@tanstack/react-query';
 import { api, unwrap } from './client';
 import { ApiError } from './errors';
-import type { ProductQuery } from './types';
+import type { ProductQuery, ReviewSort } from './types';
 
 // Query keys in one place, so the same data always has the same key (= one cache entry).
 export const queryKeys = {
@@ -16,6 +20,10 @@ export const queryKeys = {
   byIds: (ids: number[]) => ['products', 'by-ids', ids] as const, // Episode 047
   suggestions: (q: string) => ['search', 'suggestions', q] as const, // Episode 048
   searchHelp: () => ['search', 'help'] as const, // Episode 048
+  // Episode 049: everything about one product's reviews starts with ['reviews', id]
+  reviews: (id: number, sort: ReviewSort, rating: number | null) =>
+    ['reviews', id, 'list', sort, rating] as const,
+  reviewSummary: (id: number) => ['reviews', id, 'summary'] as const,
   delivery: (id: number, pincode: string) =>
     ['products', 'detail', id, 'delivery', pincode] as const,
 };
@@ -183,5 +191,54 @@ export function useSearchHelp() {
     queryKey: queryKeys.searchHelp(),
     queryFn: ({ signal }) => unwrap(api.GET('/api/v1/search/help', { signal })),
     staleTime: 5 * 60_000,
+  });
+}
+
+// Episode 049: GET /api/v1/products/{id}/reviews/summary — average, count and the 5 star bars.
+export function useReviewSummary(productId: number) {
+  return useQuery({
+    queryKey: queryKeys.reviewSummary(productId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/{product_id}/reviews/summary', {
+          params: { path: { product_id: productId } },
+          signal,
+        }),
+      ),
+  });
+}
+
+export const REVIEWS_PAGE_SIZE = 5;
+
+// Episode 049: GET /api/v1/products/{id}/reviews — "Show more reviews" loads the next page
+// and ADDS it under the others. useInfiniteQuery keeps all loaded pages in one list:
+//   data.pages = [page 1, page 2, ...]   fetchNextPage() loads the next one.
+export function useReviews(
+  productId: number,
+  sort: ReviewSort,
+  rating: number | null,
+) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.reviews(productId, sort, rating),
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/{product_id}/reviews', {
+          params: {
+            path: { product_id: productId },
+            query: {
+              sort,
+              page: pageParam,
+              size: REVIEWS_PAGE_SIZE,
+              ...(rating ? { rating } : {}), // no star filter → no parameter at all
+            },
+          },
+          signal,
+        }),
+      ),
+    // undefined = there is no next page → hasNextPage is false → no "Show more" button
+    getNextPageParam: (last) =>
+      last.page < last.pages ? last.page + 1 : undefined,
+    placeholderData: keepPreviousData, // a new sort: the old list stays until the new one arrives
   });
 }

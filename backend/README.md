@@ -816,3 +816,26 @@ Tests: `tests/test_product_page_part2.py` (19 tests, 386 in total).
 Typo tolerance ("did you mean"), synonyms and ranking come with the full-text search engine (EP152–153).
 
 Tests: `tests/test_search.py` (14 tests, 400 in total).
+
+## Episode 049 — Ratings & reviews (version 0.36.0)
+
+- New tables (one migration): `reviews` (UNIQUE product_id + user_id: one review per customer per product,
+  rating 1–5 checked by the database) and `review_votes` (primary key review_id + user_id: one helpful vote
+  per person).
+- `products.rating` / `rating_count` are now a COPY of the reviews: recalculated in the same transaction as every
+  new, edited or deleted review (rounded to one decimal).
+- `is_verified_purchase`: set by checkout once orders exist (Episode 059); today only the demo reviews have it.
+- Seed: 12 demo reviewers (`@example.com`, no password: nobody can log in as them), 481 reviews and 1185 helpful
+  votes, only on the demo products. Run `python -m backend.app.db.seed` after `alembic upgrade head`.
+
+| Endpoint                                                      | Who            | Answer                                                       |
+| ------------------------------------------------------------- | -------------- | ------------------------------------------------------------ |
+| `GET /api/v1/products/{id}/reviews?sort=&rating=&page=&size=` | everyone       | one page of reviews (sort: recent, helpful, highest, lowest) |
+| `GET /api/v1/products/{id}/reviews/summary`                   | everyone       | average, count, 5 star rows (5 → 1)                          |
+| `POST /api/v1/products/{id}/reviews`                          | logged in      | 201; 409 if you already reviewed it                          |
+| `PATCH /api/v1/reviews/{id}`                                  | the author     | changed review                                               |
+| `DELETE /api/v1/reviews/{id}`                                 | author / admin | 204                                                          |
+| `PUT /api/v1/reviews/{id}/helpful`                            | logged in      | vote (safe to repeat); not for your own review (403)         |
+| `DELETE /api/v1/reviews/{id}/helpful`                         | logged in      | take the vote back                                           |
+
+Tests: `tests/test_reviews.py` (25 tests) + one seed test, 426 in total.
