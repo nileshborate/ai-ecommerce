@@ -8,3 +8,4 @@ pyjwt
 google-auth[requests]
 pyotp
 segno
+pillow>=11        # Episode 050: check and clean uploaded review photos

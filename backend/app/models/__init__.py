@@ -11,6 +11,6 @@ from .email_verification_token import EmailVerificationToken
 from .oauth_account import OAuthAccount
 from .backup_code import BackupCode
 from .audit_log import AuditLog
-from .review import Review, ReviewVote   # Episode 049
+from .review import PhotoStatus, Review, ReviewPhoto, ReviewVote   # Episode 049, 050
 
-__all__ = ["AuditLog","BackupCode","Category", "EmailVerificationToken","OAuthAccount","PasswordResetToken","Product","ProductImage","RefreshToken","Review", "ReviewVote","Role","User"]
+__all__ = ["AuditLog","BackupCode","Category", "EmailVerificationToken","OAuthAccount","PasswordResetToken","Product","ProductImage","RefreshToken","Review", "ReviewVote","PhotoStatus","ReviewPhoto","Role","User"]

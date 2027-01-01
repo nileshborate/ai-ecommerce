@@ -15,6 +15,9 @@ export default defineConfig({
     port: 5173,
     // In development the browser calls http://localhost:5173/api/...,
     // and Vite forwards it to FastAPI on port 8000: same origin, no CORS needed.
-    proxy: { '/api': 'http://localhost:8000' },
+    proxy: {
+      '/api': 'http://localhost:8000',
+      '/media': 'http://localhost:8000', // Episode 050: uploaded review photos
+    },
   },
 });

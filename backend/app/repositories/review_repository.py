@@ -30,7 +30,7 @@ def list_for_product(db: Session, product_id: int, sort: ReviewSort, stars: int 
     stmt = (
         select(Review)
         .where(*where)
-        .options(selectinload(Review.user))   # the author names in ONE extra query, not one per review
+        .options(selectinload(Review.user), selectinload(Review.photos))   # ONE extra query each, not one per review
         .order_by(*ORDER[sort])
         .offset((page - 1) * size)
         .limit(size)

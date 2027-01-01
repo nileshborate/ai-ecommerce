@@ -24,6 +24,8 @@ export const queryKeys = {
   reviews: (id: number, sort: ReviewSort, rating: number | null) =>
     ['reviews', id, 'list', sort, rating] as const,
   reviewSummary: (id: number) => ['reviews', id, 'summary'] as const,
+  reviewPhotos: (id: number) => ['reviews', id, 'photos'] as const, // Episode 050
+
   delivery: (id: number, pincode: string) =>
     ['products', 'detail', id, 'delivery', pincode] as const,
 };
@@ -240,5 +242,19 @@ export function useReviews(
     getNextPageParam: (last) =>
       last.page < last.pages ? last.page + 1 : undefined,
     placeholderData: keepPreviousData, // a new sort: the old list stays until the new one arrives
+  });
+}
+
+// Episode 050: GET /api/v1/products/{id}/review-photos — approved customer photos, newest first.
+export function useReviewPhotos(productId: number) {
+  return useQuery({
+    queryKey: queryKeys.reviewPhotos(productId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/api/v1/products/{product_id}/review-photos', {
+          params: { path: { product_id: productId } },
+          signal,
+        }),
+      ),
   });
 }

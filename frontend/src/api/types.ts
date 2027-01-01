@@ -21,6 +21,9 @@ export type PopularCategory = Schemas['PopularCategory']; // Episode 048: "no re
 export type Review = Schemas['ReviewRead']; // Episode 049: one customer review
 export type ReviewSummary = Schemas['ReviewSummary']; // Episode 049: average + star bars
 export type ReviewSort = Schemas['ReviewSort']; // Episode 049: 'recent' | 'helpful' | 'highest' | 'lowest'
+export type ReviewPhoto = Schemas['ReviewPhotoPublic']; // Episode 050: an approved photo
+export type GalleryPhoto = Schemas['GalleryPhoto']; // Episode 050: "Customer photos"
+
 // The query string of GET /api/v1/products: page, size, category, q, sort ...
 export type ProductQuery = NonNullable<
   paths['/api/v1/products']['get']['parameters']['query']

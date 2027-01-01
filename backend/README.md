@@ -839,3 +839,25 @@ Tests: `tests/test_search.py` (14 tests, 400 in total).
 | `DELETE /api/v1/reviews/{id}/helpful`                         | logged in      | take the vote back                                           |
 
 Tests: `tests/test_reviews.py` (25 tests) + one seed test, 426 in total.
+
+## Episode 050 — Review photos (version 0.37.0)
+
+- New table `review_photos` (one migration) with a moderation flag: `status` = pending → approved / rejected.
+  Only approved photos are ever sent to shoppers.
+- Upload checks (`core/images.py`): the BYTES are opened with Pillow — not the file name, not the Content-Type.
+  JPEG, PNG and WebP only (no GIF, no SVG), max 3 MB, max 40 megapixels, max 4 photos per review (rejected ones
+  do not count). The picture is saved again WITHOUT EXIF metadata (camera, GPS location).
+- Files get a random name (`reviews/<32 hex>.jpg`) and are saved by `core/storage.py` (`LocalStorage`: save, delete,
+  url) in `backend/media/` (git-ignored), served at `/media/...`. Episode 178 swaps the class for S3.
+- The body limit stays 1 MB for every endpoint; only `POST /api/v1/reviews/{id}/photos` allows 4 MB.
+- Deleting a photo or a review also deletes the files.
+
+| Endpoint                                  | Who            | Answer                                                     |
+| ----------------------------------------- | -------------- | ---------------------------------------------------------- |
+| `POST /api/v1/reviews/{id}/photos`        | the author     | 201 (pending); 413 too big, 415 not an image, 409 too many |
+| `DELETE /api/v1/review-photos/{id}`       | author / admin | 204, file deleted                                          |
+| `GET /api/v1/products/{id}/review-photos` | everyone       | approved photos, newest first (max 24)                     |
+| `GET /api/v1/admin/review-photos?status=` | admin          | the moderation queue (pending first)                       |
+| `PATCH /api/v1/admin/review-photos/{id}`  | admin          | `{"status": "approved"}` or `"rejected"`                   |
+
+Tests: `tests/test_review_photos.py` (18 tests), 444 in total.

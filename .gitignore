@@ -8,3 +8,5 @@ __pycache__/
 !.env.example
 frontend/node_modules/
 frontend/dist/
+# Episode 050: uploaded photos are data, not code
+backend/media/

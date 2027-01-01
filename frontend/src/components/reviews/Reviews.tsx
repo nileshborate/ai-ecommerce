@@ -4,6 +4,7 @@ import type { ReviewSort } from '@/api/types';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { RatingSummary } from './RatingSummary';
 import { ReviewCard } from './ReviewCard';
+import { CustomerPhotos } from './CustomerPhotos';
 
 const SORTS: { value: ReviewSort; label: string }[] = [
   { value: 'recent', label: 'Newest first' },
@@ -48,7 +49,8 @@ export function Reviews({ productId }: { productId: number }) {
             onSelect={setStars}
           />
 
-          <div className="min-w-0">
+          <div className="flex min-w-0 flex-col gap-4">
+            <CustomerPhotos productId={productId} />
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
               <p className="text-caption text-muted" aria-live="polite">
                 {stars

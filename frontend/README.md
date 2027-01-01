@@ -251,3 +251,12 @@ Return to the [project overview](../README.md).
 - `useReviewSummary` and `useReviews` (`useInfiniteQuery`: every "Show more" adds the next page under the others).
 - Writing reviews and voting need a login: the login page comes in Episode 052. Until then the Helpful button says
   "Log in to vote", and reviews can be written in Swagger.
+
+## Review photos (Episode 050)
+
+- `components/reviews/PhotoStrip.tsx`: a row of square thumbnails; a click opens the full-screen `ImageViewer`
+  (Episode 046, now for any `{ url, alt_text }`). Used for "Customer photos" (`CustomerPhotos.tsx`,
+  `useReviewPhotos`) and under every review (`review.photos`).
+- `lib/media.ts` → `mediaUrl()`: `/media/...` in development (the Vite proxy sends `/media` to FastAPI), a full CDN
+  address later.
+- Uploading from the website comes with the login page (Episode 052); today photos are uploaded in Swagger.

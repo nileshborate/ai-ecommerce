@@ -824,6 +824,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews/{review_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Photo
+         * @description Add a photo to YOUR review. It is shown after an admin approves it.
+         */
+        post: operations["upload_photo_api_v1_reviews__review_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/review-photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Photo
+         * @description Delete your photo (an admin may delete any photo).
+         */
+        delete: operations["delete_photo_api_v1_review_photos__photo_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{product_id}/review-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Product Gallery
+         * @description "Customer photos" on the product page: approved photos only, newest first.
+         */
+        get: operations["product_gallery_api_v1_products__product_id__review_photos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review-photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Photos To Moderate
+         * @description The moderation queue: pending photos, oldest first.
+         */
+        get: operations["photos_to_moderate_api_v1_admin_review_photos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review-photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Moderate Photo
+         * @description Approve (shown to shoppers) or reject (never shown).
+         */
+        patch: operations["moderate_photo_api_v1_admin_review_photos__photo_id__patch"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -890,6 +990,14 @@ export interface components {
              * Format: password
              */
             client_secret?: string | null;
+        };
+        /** Body_upload_photo_api_v1_reviews__review_id__photos_post */
+        Body_upload_photo_api_v1_reviews__review_id__photos_post: {
+            /**
+             * File
+             * @description JPEG, PNG or WebP, max 3 MB
+             */
+            file: string;
         };
         /** BrandCount */
         BrandCount: {
@@ -1025,6 +1133,26 @@ export interface components {
             email: string;
         };
         /**
+         * GalleryPhoto
+         * @description One photo in the "Customer photos" strip on the product page.
+         */
+        GalleryPhoto: {
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Review Id */
+            review_id: number;
+            /** Rating */
+            rating: number;
+            /** Author */
+            author: string;
+        };
+        /**
          * GoogleLogin
          * @description Body for POST /auth/google (Episode 035): the ID token that Google's
          *     login button gives the browser. A JWT signed by GOOGLE, not by us.
@@ -1121,6 +1249,20 @@ export interface components {
             /** Pages */
             pages: number;
         };
+        /** PhotoModeration */
+        PhotoModeration: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "approved" | "rejected";
+        };
+        /**
+         * PhotoStatus
+         * @description Episode 050: the moderation flag. New photos wait for an admin.
+         * @enum {string}
+         */
+        PhotoStatus: "pending" | "approved" | "rejected";
         /** PopularCategory */
         PopularCategory: {
             /** Name */
@@ -1396,6 +1538,47 @@ export interface components {
             /** Body */
             body: string;
         };
+        /**
+         * ReviewPhotoPublic
+         * @description Episode 050: what SHOPPERS see of a photo (only approved ones are ever sent).
+         */
+        ReviewPhotoPublic: {
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+        };
+        /**
+         * ReviewPhotoRead
+         * @description What the AUTHOR (and admins) see: also the status and the file details.
+         */
+        ReviewPhotoRead: {
+            /** Id */
+            id: number;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Review Id */
+            review_id: number;
+            /** Status */
+            status: string;
+            /** Content Type */
+            content_type: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** ReviewRead */
         ReviewRead: {
             /** Id */
@@ -1414,6 +1597,11 @@ export interface components {
             is_verified_purchase: boolean;
             /** Helpful Count */
             helpful_count: number;
+            /**
+             * Photos
+             * @default []
+             */
+            photos: components["schemas"]["ReviewPhotoPublic"][];
             /**
              * Created At
              * Format: date-time
@@ -3517,6 +3705,188 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_photo_api_v1_reviews__review_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_photo_api_v1_reviews__review_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPhotoRead"];
+                };
+            };
+            /** @description Too many photos */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Photo too big */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not a JPEG, PNG or WebP image */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_photo_api_v1_review_photos__photo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_gallery_api_v1_products__product_id__review_photos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalleryPhoto"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    photos_to_moderate_api_v1_admin_review_photos_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["PhotoStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPhotoRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moderate_photo_api_v1_admin_review_photos__photo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                photo_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoModeration"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPhotoRead"];
+                };
             };
             /** @description Validation Error */
             422: {

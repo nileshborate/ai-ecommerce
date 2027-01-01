@@ -8,15 +8,17 @@ so it can never be out of date.
 from decimal import ROUND_HALF_UP, Decimal
  
 from fastapi import HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
  
-from ..models import Product, Review, ReviewVote, Role, User
+from ..core.storage import storage
+from ..models import PhotoStatus, Product, Review, ReviewPhoto, ReviewVote, Role, User
 from ..repositories import review_repository as repo
 from ..schemas.common import Page
-from ..schemas.review import HelpfulVote, ReviewCreate, ReviewRead, ReviewSort, ReviewSummary, ReviewUpdate, StarCount
+from ..schemas.review import HelpfulVote, ReviewCreate, ReviewPhotoPublic, ReviewRead, ReviewSort, ReviewSummary, ReviewUpdate, StarCount
 from . import product_service
- 
+
 ONE_DECIMAL = Decimal("0.1")
  
  
@@ -33,6 +35,9 @@ def to_read(review: Review) -> ReviewRead:
         id=review.id, product_id=review.product_id, rating=review.rating, title=review.title,
         body=review.body, author=author_name(review.user), is_verified_purchase=review.is_verified_purchase,
         helpful_count=review.helpful_count, created_at=review.created_at, updated_at=review.updated_at,
+        # Episode 050: shoppers only ever get APPROVED photos
+        photos=[ReviewPhotoPublic(id=p.id, url=storage.url(p.storage_key), width=p.width, height=p.height)
+                for p in review.photos if p.status == PhotoStatus.approved],
     )
  
  
@@ -108,10 +113,13 @@ def delete_review(db: Session, review_id: int, user: User) -> None:
     if review.user_id != user.id and user.role != Role.ADMIN:
         raise HTTPException(status.HTTP_403_FORBIDDEN, "You can only delete your own review")
     product = product_service.get_product(db, review.product_id)
+    keys = list(db.scalars(select(ReviewPhoto.storage_key).where(ReviewPhoto.review_id == review.id)))   # Episode 050: remember the files first
     db.delete(review)
     db.flush()
     refresh_product_rating(db, product)
     db.commit()
+    for key in keys:          # the rows are gone (CASCADE): now delete the files too
+        storage.delete(key)
  
  
 # ---------- "Was this helpful?" ----------

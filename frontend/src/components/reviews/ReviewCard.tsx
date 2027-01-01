@@ -4,6 +4,7 @@ import type { Review } from '@/api/types';
 import { CheckIcon, ThumbUpIcon } from '@/components/ui/icons';
 import { formatDate } from '@/lib/format';
 import { StarBadge } from './StarBadge';
+import { PhotoStrip } from './PhotoStrip';
 
 // Episode 049: one review. Plain text only (React escapes it): a review can never run a script.
 export function ReviewCard({ review }: { review: Review }) {
@@ -18,6 +19,15 @@ export function ReviewCard({ review }: { review: Review }) {
         <h3 className="text-body font-semibold">{review.title}</h3>
       </div>
       <p className="text-body whitespace-pre-line">{review.body}</p>
+
+      {/* Episode 050: the photos of THIS review (only approved ones come from the API) */}
+      {review.photos.length > 0 && (
+        <PhotoStrip
+          photos={review.photos}
+          label={`Photos from ${review.author}`}
+          size="sm"
+        />
+      )}
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-muted">
         <span className="font-semibold text-ink">{review.author}</span>

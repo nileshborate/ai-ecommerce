@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import type { ProductImage } from '@/api/types';
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -8,10 +7,16 @@ import {
 import { useModalDialog } from '@/hooks/useModalDialog';
 import { useSwipe } from '@/hooks/useSwipe';
 
+// Episode 050: anything with a url can be shown (product images AND review photos).
+export interface ViewerImage {
+  url: string;
+  alt_text?: string | null;
+}
+
 interface ImageViewerProps {
   open: boolean;
   onClose: () => void;
-  images: ProductImage[];
+  images: ViewerImage[];
   index: number;
   onNext: () => void;
   onPrevious: () => void;

@@ -1,6 +1,6 @@
 """Episode 049: ratings & reviews, and the "Was this helpful?" votes."""
 from datetime import datetime
- 
+from enum import StrEnum
 from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, String, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
  
@@ -35,6 +35,8 @@ class Review(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
  
     user: Mapped["User"] = relationship()
+    # Episode 050: delete a review → its photo ROWS go too (the files are deleted by the service)
+    photos: Mapped[list["ReviewPhoto"]] = relationship(back_populates="review", cascade="all, delete-orphan",order_by="ReviewPhoto.id")
  
     def __repr__(self) -> str:
         return f"Review(id={self.id}, product_id={self.product_id}, rating={self.rating})"
@@ -52,3 +54,33 @@ class ReviewVote(Base):
     review_id: Mapped[int] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+class PhotoStatus(StrEnum):
+    """Episode 050: the moderation flag. New photos wait for an admin."""
+ 
+    pending = "pending"      # uploaded, NOT shown to shoppers yet
+    approved = "approved"    # shown in the gallery and under the review
+    rejected = "rejected"    # never shown (off-topic, private, offensive)
+ 
+ 
+class ReviewPhoto(Base):
+    """Episode 050: a photo a customer added to their review."""
+ 
+    __tablename__ = "review_photos"
+    __table_args__ = (
+        CheckConstraint("status IN ('pending', 'approved', 'rejected')", name="ck_review_photos_status"),
+    )
+ 
+    id: Mapped[int] = mapped_column(primary_key=True)
+    review_id: Mapped[int] = mapped_column(ForeignKey("reviews.id", ondelete="CASCADE"), index=True)
+    # The name in storage: a random name WE choose, e.g. "reviews/3f9c…e1.jpg". Never the user's file name.
+    storage_key: Mapped[str] = mapped_column(String(200), unique=True)
+    content_type: Mapped[str] = mapped_column(String(50))
+    size_bytes: Mapped[int]
+    width: Mapped[int]
+    height: Mapped[int]
+    status: Mapped[str] = mapped_column(String(20), default=PhotoStatus.pending,
+                                        server_default=PhotoStatus.pending.value, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+ 
+    review: Mapped["Review"] = relationship(back_populates="photos")

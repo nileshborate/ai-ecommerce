@@ -58,6 +58,14 @@ class Settings(BaseSettings):
     login_window_minutes: int = 15           # failures older than this are forgotten
     two_factor_max_failures: int = 5         # wrong codes per user at /2fa/verify
     
+    # Episode 050: review photos. Saved on the server's disk for now (S3 in Episode 178).
+    media_dir: str = "backend/media"         # git-ignored folder for uploaded files
+    media_url: str = "/media"                # where the browser finds them (later: the CDN address)
+    review_photo_max_bytes: int = 3_145_728  # 3 MB per photo
+    review_photos_per_review: int = 4
+    review_photo_max_pixels: int = 40_000_000  # 40 megapixels: bigger is a "decompression bomb"
+    upload_max_request_bytes: int = 4_194_304  # 4 MB: the body limit for upload endpoints only
+    
     @property
     def app_version(self) -> str:
         # Episode 033: NOT a setting any more. The one source is backend/VERSION,
@@ -82,6 +90,12 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+    
+    @property
+    def media_path(self) -> Path:
+        """Episode 050: the media folder as a FULL path, read from the repository root."""
+        path = Path(self.media_dir)
+        return path if path.is_absolute() else BACKEND_DIR.parent / path
 
 
 settings = Settings()
